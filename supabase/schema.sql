@@ -288,8 +288,44 @@ begin
 end;
 $$;
 
+-- R11: aprova e envia os convites de uma campanha pronta, de uma vez só.
+-- sent_at = agora; expires_at = sent_at + valid_days. Devolve quantos convites foram enviados.
+create or replace function public.send_campaign_invites(p_campaign_id uuid)
+returns integer
+language plpgsql
+set search_path = public
+as $$
+declare
+  v_sent_at timestamptz := now();
+  v_valid_days integer;
+  v_count integer;
+begin
+  update public.campaigns
+  set status = 'sent', sent_at = v_sent_at
+  where id = p_campaign_id and status = 'ready'
+  returning valid_days into v_valid_days;
+
+  if not found then
+    raise exception 'campaign_not_ready';
+  end if;
+
+  update public.invites
+  set status = 'sent', expires_at = v_sent_at + make_interval(days => v_valid_days)
+  where campaign_id = p_campaign_id and status = 'pending';
+
+  get diagnostics v_count = row_count;
+  if v_count = 0 then
+    raise exception 'no_invites';
+  end if;
+
+  return v_count;
+end;
+$$;
+
 -- Só o servidor (service_role) pode chamar essas funções.
 revoke execute on function public.create_campaign_with_assignments(jsonb, jsonb) from public, anon, authenticated;
 revoke execute on function public.reset_demo() from public, anon, authenticated;
+revoke execute on function public.send_campaign_invites(uuid) from public, anon, authenticated;
 grant execute on function public.create_campaign_with_assignments(jsonb, jsonb) to service_role;
 grant execute on function public.reset_demo() to service_role;
+grant execute on function public.send_campaign_invites(uuid) to service_role;

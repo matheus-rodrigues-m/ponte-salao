@@ -1,16 +1,22 @@
 import type { Metadata } from "next";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CampaignDetailSkeleton } from "@/components/restaurante/CampaignDetailSkeleton";
 import { CampaignStatusBadge, SimulatedBadge } from "@/components/restaurante/CampaignStatusBadge";
 import { ControlSplitBar } from "@/components/restaurante/ControlSplitBar";
+import { InviteGenerator } from "@/components/restaurante/InviteGenerator";
+import { InvitePreviewList, InvitePreviewSkeleton } from "@/components/restaurante/InvitePreviewList";
+import { SendInvitesPanel } from "@/components/restaurante/SendInvitesPanel";
 import { BenefitTag } from "@/components/ui/BenefitTag";
 import { ButtonLink } from "@/components/ui/Button";
 import { InfoCallout } from "@/components/ui/InfoCallout";
 import { getCampaign, type CampaignSummary } from "@/lib/data/campaigns";
-import { formatDayMonth, formatReais, plural } from "@/lib/format";
+import { formatDayMonth, formatReais } from "@/lib/format";
 import { describeFilters } from "@/lib/rules/segment";
+
+// Regenerar um grupo (Server Action) pode levar 2 chamadas de 15 s à IA.
+export const maxDuration = 60;
 
 export const metadata: Metadata = {
   title: "Campanha · Portal do Parceiro · Ponte Delivery → Salão",
@@ -87,30 +93,47 @@ async function CampaignDetail({ params }: { params: Promise<{ id: string }> }) {
           <NextStep campaign={campaign} />
         </div>
       </div>
+
+      {(campaign.status === "ready" || campaign.status === "sent") && (
+        <section aria-labelledby="preview-title" className="mt-8">
+          <h2 id="preview-title" className="text-title text-grey-800">
+            {campaign.status === "ready" ? "Revise a amostra dos convites" : "Convites enviados"}
+          </h2>
+          <p className="mt-1 mb-4 text-body-sm text-grey-600">
+            Um exemplo por grupo de perfil. Cada cliente recebe o texto com o próprio apelido.
+          </p>
+          <Suspense fallback={<InvitePreviewSkeleton />}>
+            <InvitePreviewList
+              campaignId={campaign.id}
+              benefitLabel={campaign.benefit_label}
+              editable={campaign.status === "ready"}
+            />
+          </Suspense>
+        </section>
+      )}
     </>
   );
 }
 
 function NextStep({ campaign }: { campaign: CampaignSummary }) {
-  if (campaign.status === "draft") {
-    return (
-      <InfoCallout icon={Sparkles} title="Próximo passo: gerar os convites com IA">
-        A IA escreve um convite pra cada grupo de perfil dos {plural(campaign.testCount, "convidado", "convidados")}.
-        Você revisa uma amostra antes de enviar.
-      </InfoCallout>
-    );
+  if (campaign.status === "draft" || campaign.status === "generating") {
+    return <InviteGenerator campaignId={campaign.id} status={campaign.status} testCount={campaign.testCount} />;
   }
-  if (campaign.status === "sent" || campaign.status === "closed") {
+  if (campaign.status === "ready" || campaign.status === "sent") {
     return (
-      <InfoCallout title="Resultados">
-        A comparação entre quem recebeu o convite e o grupo de comparação aparece aqui.
-        {campaign.is_seed && " Nesta campanha anterior, o resultado é simulado."}
-      </InfoCallout>
+      <SendInvitesPanel
+        campaignId={campaign.id}
+        inviteCount={campaign.testCount}
+        controlCount={campaign.controlCount}
+        sentAt={campaign.sent_at}
+        validDays={campaign.valid_days}
+      />
     );
   }
   return (
-    <InfoCallout title="Convites em preparo">
-      Os convites desta campanha estão sendo preparados. Volte em instantes.
+    <InfoCallout title="Resultados">
+      A comparação entre quem recebeu o convite e o grupo de comparação aparece aqui.
+      {campaign.is_seed && " Nesta campanha anterior, o resultado é simulado."}
     </InfoCallout>
   );
 }
