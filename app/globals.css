@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+/* Tokens do DESIGN.md (Apêndice). Não use hex ou px soltos nos componentes. */
+@theme {
+  /* Fontes (variáveis definidas via next/font no layout) */
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-promo: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
+
+  /* Cores oficiais [Guia] */
+  --color-brand-red: #EA1D2C;
+  --color-red-deep: #A02331;
+  --color-red-dark: #9C050B;
+  --color-pink-light: #F7ACB7;
+  --color-pink: #DA5D69;
+  --color-cream-50: #F5F0EB;
+  --color-cream-100: #F5E9DA;
+  --color-peach: #FFDEBB;
+  --color-apricot: #FED298;
+  --color-orange: #FFB761;
+  --color-grey-400: #A6A29F;
+  --color-grey-800: #3F3E3E;
+
+  /* Derivados / observados */
+  --color-grey-600: #6E6A68;
+  --color-grey-200: #E6E3E1;
+  --color-grey-100: #F2F1F0;
+  --color-success-700: #0A7A3B;
+  --color-success-50: #E8F6EE;
+  --color-warning-700: #8A6100;
+  --color-warning-50: #FFF4DC;
+  --color-info-700: #1F5FAD;
+  --color-info-50: #E8F0FB;
+
+  /* Raios */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+
+  /* Sombras */
+  --shadow-sm: 0 1px 2px rgba(63, 62, 62, 0.08);
+  --shadow-md: 0 4px 16px rgba(63, 62, 62, 0.12);
+  --shadow-lg: 0 12px 32px rgba(63, 62, 62, 0.16);
+
+  /* Movimento */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+
+  /* Escala tipográfica (DESIGN.md §3.2) */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--font-weight: 500;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.25rem;
+  --text-label--font-weight: 500;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.25rem;
+  --text-body-sm--font-weight: 400;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-body--font-weight: 400;
+  --text-body-strong: 1rem;
+  --text-body-strong--line-height: 1.5rem;
+  --text-body-strong--font-weight: 600;
+  --text-title-sm: 1.125rem;
+  --text-title-sm--line-height: 1.5rem;
+  --text-title-sm--font-weight: 600;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.75rem;
+  --text-title--font-weight: 700;
+  --text-headline: 1.5rem;
+  --text-headline--line-height: 2rem;
+  --text-headline--font-weight: 700;
+  --text-display: 2rem;
+  --text-display--line-height: 2.375rem;
+  --text-display--font-weight: 300;
+  --text-kpi: 2rem;
+  --text-kpi--line-height: 2.25rem;
+  --text-kpi--font-weight: 700;
+}
+
+:root {
+  --gradient-hero: linear-gradient(120deg, #EA1D2C 0%, #DA5D69 100%);
+}
+
+@layer base {
+  body {
+    @apply bg-white font-sans text-body text-grey-800 antialiased;
+  }
+
+  /* Foco visível (DESIGN.md §4.1): anel de 2px grey-800 com offset de 2px */
+  :focus-visible {
+    outline: 2px solid var(--color-grey-800);
+    outline-offset: 2px;
+  }
+}
+
+/* Movimento reduzido (DESIGN.md §10) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
