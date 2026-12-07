@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, CircleDashed, MailOpen, UserRound, Users, type LucideIcon } from "lucide-react";
+import { ChevronRight, CircleDashed, History, MailOpen, UserRound, Users, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -12,7 +12,7 @@ import { formatKm } from "@/lib/format";
 import { PROFILE_LABEL_ORDER, PROFILE_LABEL_TEXT, type ProfileLabel } from "@/lib/rules/customerView";
 
 /**
- * Escolha de perfil (SPEC.md §3, /cliente). Filtro por etiqueta em chips (no máximo 3 opções)
+ * Escolha de perfil (SPEC.md §3, /cliente). Filtro por etiqueta em chips (3 opções; a 4ª, "Convite antigo", só com campanha anterior enviada)
  * e lista paginada de 12 em 12, para não despejar 300 perfis de uma vez.
  */
 
@@ -22,6 +22,7 @@ const LABEL_STYLE: Record<ProfileLabel, { tone: BadgeTone; icon: LucideIcon }> =
   invited: { tone: "info", icon: MailOpen },
   control: { tone: "neutral", icon: Users },
   outside: { tone: "neutral", icon: CircleDashed },
+  old_invite: { tone: "warning", icon: History },
 };
 
 const EMPTY_TEXT: Record<ProfileLabel, string> = {
@@ -29,6 +30,7 @@ const EMPTY_TEXT: Record<ProfileLabel, string> = {
     "Ninguém recebeu convite ainda. No painel do restaurante, crie uma campanha, gere os convites e aprove o envio.",
   control: "O grupo de comparação aparece depois que uma campanha é enviada.",
   outside: "Todos os perfis estão numa campanha enviada.",
+  old_invite: "Nenhum convite de campanha anterior.",
 };
 
 export function ProfileLabelBadge({ label }: { label: ProfileLabel }) {
@@ -58,7 +60,10 @@ export function ProfilePicker({ profiles }: { profiles: ClientProfile[] }) {
       <ChipGroup
         name="profile-label"
         legend="Mostrar perfis"
-        options={PROFILE_LABEL_ORDER.map((l) => ({ value: l, label: `${PROFILE_LABEL_TEXT[l]} (${counts[l]})` }))}
+        options={PROFILE_LABEL_ORDER
+          // "Convite antigo" só aparece quando há mais de uma campanha enviada.
+          .filter((l) => l !== "old_invite" || counts[l] > 0)
+          .map((l) => ({ value: l, label: `${PROFILE_LABEL_TEXT[l]} (${counts[l]})` }))}
         value={label}
         onChange={(value) => {
           setLabel(value);

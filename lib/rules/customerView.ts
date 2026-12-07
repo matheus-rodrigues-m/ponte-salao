@@ -10,27 +10,33 @@ import type { AssignmentGroup, CampaignStatus, InviteStatus, VisitSource } from 
 // Rótulo do perfil (/cliente)
 // ---------------------------------------------------------------------------
 
-export type ProfileLabel = "invited" | "control" | "outside";
+export type ProfileLabel = "invited" | "control" | "outside" | "old_invite";
 
 export const PROFILE_LABEL_TEXT: Record<ProfileLabel, string> = {
   invited: "Tem convite",
   control: "Grupo de comparação",
   outside: "Fora da campanha",
+  old_invite: "Convite antigo",
 };
 
-/** Ordem na lista: quem tem convite primeiro. */
-export const PROFILE_LABEL_ORDER: readonly ProfileLabel[] = ["invited", "control", "outside"];
+/** Ordem na lista: quem tem convite da campanha atual primeiro; convites de campanhas anteriores no fim. */
+export const PROFILE_LABEL_ORDER: readonly ProfileLabel[] = ["invited", "control", "outside", "old_invite"];
 
-export type AssignmentWithStatus = { group: AssignmentGroup; campaignStatus: CampaignStatus };
+/** `isLatest`: a campanha é a enviada mais recentemente (a que o guia da demo acompanha). */
+export type AssignmentWithStatus = { group: AssignmentGroup; campaignStatus: CampaignStatus; isLatest: boolean };
 
 /**
  * Só campanhas enviadas contam: antes do envio ninguém recebeu nada,
- * e depois de encerrada a campanha não vale mais.
+ * e depois de encerrada a campanha não vale mais. Com mais de uma campanha enviada,
+ * "Tem convite" e "Grupo de comparação" valem só para a mais recente; convite de
+ * campanha anterior vira "Convite antigo", para não ser usado no lugar do atual.
  */
 export function profileLabel(assignments: readonly AssignmentWithStatus[]): ProfileLabel {
-  const live = assignments.filter((a) => a.campaignStatus === "sent");
-  if (live.some((a) => a.group === "test")) return "invited";
-  if (live.some((a) => a.group === "control")) return "control";
+  const sent = assignments.filter((a) => a.campaignStatus === "sent");
+  const latest = sent.filter((a) => a.isLatest);
+  if (latest.some((a) => a.group === "test")) return "invited";
+  if (latest.some((a) => a.group === "control")) return "control";
+  if (sent.some((a) => a.group === "test")) return "old_invite";
   return "outside";
 }
 

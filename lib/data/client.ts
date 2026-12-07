@@ -45,43 +45,63 @@ type CustomerRow = {
   favorite_item: { name: string } | null;
 };
 
-type AssignmentRow = { customer_id: string; group: AssignmentGroup; campaign: { status: CampaignStatus } };
+type AssignmentRow = {
+  customer_id: string;
+  group: AssignmentGroup;
+  campaign: { id: string; status: CampaignStatus };
+};
 
 const CUSTOMER_COLUMNS = "id, nickname, distance_km, favorite_item:menu_items(name)";
 
-function toProfile(row: CustomerRow, assignments: readonly AssignmentRow[]): ClientProfile {
+function toProfile(row: CustomerRow, assignments: readonly AssignmentRow[], latestId: string | null): ClientProfile {
   return {
     id: row.id,
     nickname: row.nickname,
     distanceKm: Number(row.distance_km),
     favoriteDish: row.favorite_item?.name ?? null,
-    label: profileLabel(assignments.map((a) => ({ group: a.group, campaignStatus: a.campaign.status }))),
+    label: profileLabel(
+      assignments.map((a) => ({ group: a.group, campaignStatus: a.campaign.status, isLatest: a.campaign.id === latestId })),
+    ),
   };
 }
 
 function sentAssignments() {
   return getSupabase()
     .from("campaign_assignments")
-    .select("customer_id, group, campaign:campaigns!inner(status)")
+    .select("customer_id, group, campaign:campaigns!inner(id, status)")
     .eq("campaign.status", "sent");
+}
+
+/** Campanha enviada mais recente: só os convites dela contam como "Tem convite". */
+function latestSentCampaign() {
+  return getSupabase()
+    .from("campaigns")
+    .select("id")
+    .eq("status", "sent")
+    .order("sent_at", { ascending: false })
+    .limit(1)
+    .maybeSingle<{ id: string }>();
 }
 
 /** Os 300 perfis fictícios, com quem tem convite primeiro. */
 export async function listProfiles(): Promise<ClientProfile[]> {
   await connection();
 
-  const [customers, assignments] = await Promise.all([
+  const [customers, assignments, latest] = await Promise.all([
     getSupabase().from("customers").select(CUSTOMER_COLUMNS).returns<CustomerRow[]>(),
     sentAssignments().returns<AssignmentRow[]>(),
+    latestSentCampaign(),
   ]);
   if (customers.error) fail("os perfis", customers.error.message);
   if (assignments.error) fail("os perfis", assignments.error.message);
+  if (latest.error) fail("os perfis", latest.error.message);
 
+  const latestId = latest.data?.id ?? null;
   const byCustomer = new Map<string, AssignmentRow[]>();
   for (const a of assignments.data) {
     byCustomer.set(a.customer_id, [...(byCustomer.get(a.customer_id) ?? []), a]);
   }
-  return sortProfiles(customers.data.map((row) => toProfile(row, byCustomer.get(row.id) ?? [])));
+  return sortProfiles(customers.data.map((row) => toProfile(row, byCustomer.get(row.id) ?? [], latestId)));
 }
 
 /** Um perfil pelo id. `null` se não existir. */
@@ -89,13 +109,15 @@ export async function getClientProfile(id: string): Promise<ClientProfile | null
   await connection();
   if (!isUuid(id)) return null;
 
-  const [customer, assignments] = await Promise.all([
+  const [customer, assignments, latest] = await Promise.all([
     getSupabase().from("customers").select(CUSTOMER_COLUMNS).eq("id", id).maybeSingle<CustomerRow>(),
     sentAssignments().eq("customer_id", id).returns<AssignmentRow[]>(),
+    latestSentCampaign(),
   ]);
   if (customer.error) fail("o perfil", customer.error.message);
   if (assignments.error) fail("o perfil", assignments.error.message);
-  return customer.data ? toProfile(customer.data, assignments.data) : null;
+  if (latest.error) fail("o perfil", latest.error.message);
+  return customer.data ? toProfile(customer.data, assignments.data, latest.data?.id ?? null) : null;
 }
 
 // ---------------------------------------------------------------------------

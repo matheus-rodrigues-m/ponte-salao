@@ -16,28 +16,45 @@ const FUTURE = "2026-12-30T00:00:00.000Z";
 const PAST = "2026-12-01T00:00:00.000Z";
 
 describe("profileLabel", () => {
-  it("grupo convidado de campanha enviada → Tem convite", () => {
-    expect(profileLabel([{ group: "test", campaignStatus: "sent" }])).toBe("invited");
+  it("grupo convidado da campanha enviada mais recente → Tem convite", () => {
+    expect(profileLabel([{ group: "test", campaignStatus: "sent", isLatest: true }])).toBe("invited");
   });
 
-  it("grupo de comparação de campanha enviada → Grupo de comparação", () => {
-    expect(profileLabel([{ group: "control", campaignStatus: "sent" }])).toBe("control");
+  it("grupo de comparação da campanha enviada mais recente → Grupo de comparação", () => {
+    expect(profileLabel([{ group: "control", campaignStatus: "sent", isLatest: true }])).toBe("control");
   });
 
   it("campanha ainda não enviada ou já encerrada não conta", () => {
-    expect(profileLabel([{ group: "test", campaignStatus: "ready" }])).toBe("outside");
-    expect(profileLabel([{ group: "control", campaignStatus: "draft" }])).toBe("outside");
-    expect(profileLabel([{ group: "test", campaignStatus: "closed" }])).toBe("outside");
+    expect(profileLabel([{ group: "test", campaignStatus: "ready", isLatest: false }])).toBe("outside");
+    expect(profileLabel([{ group: "control", campaignStatus: "draft", isLatest: false }])).toBe("outside");
+    expect(profileLabel([{ group: "test", campaignStatus: "closed", isLatest: false }])).toBe("outside");
     expect(profileLabel([])).toBe("outside");
   });
 
   it("convite vence comparação de outra campanha", () => {
     expect(
       profileLabel([
-        { group: "control", campaignStatus: "sent" },
-        { group: "test", campaignStatus: "sent" },
+        { group: "control", campaignStatus: "sent", isLatest: false },
+        { group: "test", campaignStatus: "sent", isLatest: true },
       ]),
     ).toBe("invited");
+  });
+
+  it("convite de campanha enviada anterior → Convite antigo", () => {
+    expect(profileLabel([{ group: "test", campaignStatus: "sent", isLatest: false }])).toBe("old_invite");
+  });
+
+  it("comparação na campanha atual vence convite antigo", () => {
+    expect(
+      profileLabel([
+        { group: "test", campaignStatus: "sent", isLatest: false },
+        { group: "control", campaignStatus: "sent", isLatest: true },
+      ]),
+    ).toBe("control");
+  });
+
+  it("comparação de campanha anterior não conta → Fora da campanha", () => {
+    expect(profileLabel([{ group: "control", campaignStatus: "sent", isLatest: false }])).toBe("outside");
   });
 });
 

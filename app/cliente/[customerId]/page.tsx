@@ -34,6 +34,8 @@ const DEMO_NOTES: Record<ClientProfile["label"], (nickname: string) => string> =
     `${n} está no grupo de comparação: não recebe convite. É assim que o restaurante mede quantos iriam ao salão por conta própria.`,
   outside: (n) =>
     `${n} não está numa campanha enviada. Dá pra fazer check-in sem convite na página da Cantina Nonna Lia, em "Perto de você".`,
+  old_invite: (n) =>
+    `${n} tem convite de uma campanha anterior, não da atual. Usar esse convite não conta no guia da demo: para o passo de check-in, escolha um perfil com "Tem convite".`,
 };
 
 async function Home({ params }: { params: Promise<{ customerId: string }> }) {
