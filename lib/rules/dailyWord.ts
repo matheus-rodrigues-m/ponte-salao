@@ -34,3 +34,9 @@ export function pickNewDailyWord(current: string, rng: Rng): string {
   const options = DAILY_WORDS.filter((w) => normalizeWord(w) !== normalizeWord(current));
   return pick(rng, options);
 }
+
+/** R14: a palavra digitada no check-in confere com a do dia? Palavra vazia nunca confere. */
+export function isDailyWordCorrect(typed: string, dailyWord: string): boolean {
+  const normalized = normalizeWord(typed);
+  return normalized.length > 0 && normalized === normalizeWord(dailyWord);
+}

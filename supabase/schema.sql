@@ -322,10 +322,133 @@ begin
 end;
 $$;
 
+-- R14–R18: check-in no salão, de uma vez só. A palavra do dia é conferida antes, no servidor.
+-- p_invite_id informado: usa esse convite. Null: usa o convite salvo e válido do cliente
+-- para esse restaurante, se houver; senão, a visita é orgânica (R16).
+-- Regra hipotética do protótipo: no máximo um check-in por cliente, restaurante e dia (Brasília).
+create or replace function public.check_in(
+  p_customer_id uuid,
+  p_restaurant_id uuid,
+  p_invite_id uuid default null
+)
+returns jsonb
+language plpgsql
+set search_path = public
+as $$
+declare
+  v_today date := (now() at time zone 'America/Sao_Paulo')::date;
+  v_invite public.invites%rowtype;
+  v_has_invite boolean := false;
+  v_invite_expired boolean := false;
+  v_source text := 'organic';
+  v_first boolean;
+  v_visit_id uuid;
+begin
+  -- R18: dois toques rápidos esperam um pelo outro aqui.
+  perform pg_advisory_xact_lock(hashtext('check_in:' || p_customer_id::text || ':' || p_restaurant_id::text));
+
+  if not exists (select 1 from public.customers where id = p_customer_id) then
+    raise exception 'customer_not_found';
+  end if;
+  if not exists (select 1 from public.restaurants where id = p_restaurant_id) then
+    raise exception 'restaurant_not_found';
+  end if;
+
+  if p_invite_id is not null then
+    select i.* into v_invite
+    from public.invites i
+    join public.campaigns c on c.id = i.campaign_id
+    where i.id = p_invite_id
+      and i.customer_id = p_customer_id
+      and c.restaurant_id = p_restaurant_id
+      and c.status = 'sent'
+    for update of i;
+
+    if not found then
+      raise exception 'invite_not_found';
+    end if;
+    v_has_invite := true;
+
+    if v_invite.status = 'redeemed' then
+      raise exception 'invite_already_used';
+    end if;
+  end if;
+
+  if exists (
+    select 1 from public.visits v
+    where v.customer_id = p_customer_id
+      and v.restaurant_id = p_restaurant_id
+      and (v.visited_at at time zone 'America/Sao_Paulo')::date = v_today
+  ) then
+    raise exception 'already_checked_in_today';
+  end if;
+
+  if p_invite_id is null then
+    select i.* into v_invite
+    from public.invites i
+    join public.campaigns c on c.id = i.campaign_id
+    where i.customer_id = p_customer_id
+      and c.restaurant_id = p_restaurant_id
+      and c.status = 'sent'
+      and i.status = 'saved'
+    order by i.expires_at desc nulls last
+    limit 1
+    for update of i;
+    v_has_invite := found;
+  end if;
+
+  if v_has_invite then
+    if v_invite.expires_at is not null and v_invite.expires_at < now() then
+      -- R16: convite vencido vira visita orgânica.
+      update public.invites set status = 'expired' where id = v_invite.id;
+      v_invite_expired := true;
+    elsif v_invite.status = 'saved' then
+      v_source := 'invite';
+    elsif p_invite_id is not null then
+      raise exception 'invite_not_saved';
+    end if;
+  end if;
+
+  -- R17: primeira visita = nenhuma visita anterior a esse restaurante.
+  v_first := not exists (
+    select 1 from public.visits v
+    where v.customer_id = p_customer_id and v.restaurant_id = p_restaurant_id
+  );
+
+  insert into public.visits (customer_id, restaurant_id, invite_id, source, is_first_visit, is_simulated)
+  values (
+    p_customer_id,
+    p_restaurant_id,
+    case when v_source = 'invite' then v_invite.id else null end,
+    v_source,
+    v_first,
+    false
+  )
+  returning id into v_visit_id;
+
+  -- R15: benefício de uso único.
+  if v_source = 'invite' then
+    update public.invites set status = 'redeemed', redeemed_at = now() where id = v_invite.id;
+  end if;
+
+  update public.customers set has_visited_salon = true
+  where id = p_customer_id and not has_visited_salon;
+
+  return jsonb_build_object(
+    'visit_id', v_visit_id,
+    'source', v_source,
+    'is_first_visit', v_first,
+    'invite_expired', v_invite_expired
+  );
+end;
+$$;
+
 -- Só o servidor (service_role) pode chamar essas funções.
 revoke execute on function public.create_campaign_with_assignments(jsonb, jsonb) from public, anon, authenticated;
 revoke execute on function public.reset_demo() from public, anon, authenticated;
 revoke execute on function public.send_campaign_invites(uuid) from public, anon, authenticated;
+revoke execute on function public.check_in(uuid, uuid, uuid) from public, anon, authenticated;
 grant execute on function public.create_campaign_with_assignments(jsonb, jsonb) to service_role;
 grant execute on function public.reset_demo() to service_role;
 grant execute on function public.send_campaign_invites(uuid) to service_role;
+grant execute on function public.check_in(uuid, uuid, uuid) to service_role;

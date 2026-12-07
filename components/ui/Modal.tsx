@@ -6,8 +6,14 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 /**
  * Sheet / Modal (DESIGN.md §4.1). Usa o <dialog> nativo com showModal():
  * o foco fica preso dentro, Esc fecha e o fundo fica inerte.
- * Abaixo de lg vira bottom sheet (raio 24 no topo); a partir de lg, dialog centralizado.
+ * placement="responsive" (padrão): abaixo de lg vira bottom sheet (raio 24 no topo); a partir de lg, dialog centralizado.
+ * placement="sheet": sempre bottom sheet, com a largura do app do cliente (430px), subindo da base.
  */
+
+const PLACEMENTS = {
+  responsive: "mx-0 max-w-none rounded-t-xl lg:m-auto lg:max-w-lg lg:rounded-xl",
+  sheet: "mx-auto max-w-phone animate-sheet-up rounded-t-xl",
+} as const;
 
 type ModalProps = {
   open: boolean;
@@ -15,11 +21,12 @@ type ModalProps = {
   title: string;
   description?: ReactNode;
   /** Botões de ação, à direita no desktop e empilhados no mobile. */
-  actions: ReactNode;
+  actions?: ReactNode;
   children?: ReactNode;
+  placement?: keyof typeof PLACEMENTS;
 };
 
-export function Modal({ open, onClose, title, description, actions, children }: ModalProps) {
+export function Modal({ open, onClose, title, description, actions, children, placement = "responsive" }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -41,7 +48,7 @@ export function Modal({ open, onClose, title, description, actions, children }: 
         e.preventDefault();
         onClose();
       }}
-      className="mx-0 mt-auto mb-0 w-full max-w-none rounded-t-xl bg-white p-0 text-grey-800 shadow-lg backdrop:bg-grey-800/60 lg:m-auto lg:max-w-lg lg:rounded-xl"
+      className={`mt-auto mb-0 w-full bg-white p-0 text-grey-800 shadow-lg backdrop:bg-grey-800/60 ${PLACEMENTS[placement]}`}
     >
       <div className="flex flex-col gap-4 p-6">
         <div className="flex items-start justify-between gap-4">
@@ -63,7 +70,7 @@ export function Modal({ open, onClose, title, description, actions, children }: 
           </div>
         )}
         {children}
-        <div className="mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">{actions}</div>
+        {actions && <div className="mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">{actions}</div>}
       </div>
     </dialog>
   );

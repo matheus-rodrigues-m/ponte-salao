@@ -85,6 +85,9 @@
   --text-promo--font-weight: 700;
   --text-promo--letter-spacing: 0.01em;
 
+  /* Largura do app do cliente (DESIGN.md §5): container de no máximo 430px */
+  --container-phone: 430px;
+
   /* Animações (DESIGN.md §10): o contador do segmento troca o número com fade (fast) */
   --animate-fade-in: fade-in 120ms var(--ease-enter);
   @keyframes fade-in {
@@ -93,6 +96,30 @@
     }
     to {
       opacity: 1;
+    }
+  }
+
+  /* Sheet sobe da base (slow, entrada) */
+  --animate-sheet-up: sheet-up 300ms var(--ease-enter);
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  /* Check-in confirmado: o selo entra com escala 0,8 → 1 e opacidade 0 → 1 (base) */
+  --animate-pop-in: pop-in 200ms var(--ease-enter);
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.8);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
     }
   }
 }

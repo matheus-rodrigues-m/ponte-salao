@@ -188,7 +188,7 @@ Estados obrigatórios para todo componente interativo: default, hover, focus-vis
 | `BenefitTag` | Mostrar o benefício | Pill, fundo `success-50`, texto `success-700` 14/600, ícone 16px à esquerda. Textos padrão: "Leve 2, pague 1", "Ganhe cortesia", "R$ 10 no local", "10% de cashback" |
 | `Badge` | Novidade e status curto | "Novo": pill `brand-red`, texto branco 12/700. Status: fundo claro semântico mais texto escuro do mesmo tom (`neutral`, `info`, `warning`; verde fica reservado ao `BenefitTag`) |
 | `Toast` | Retorno rápido | Fundo `grey-800`, texto branco, 4 segundos, `aria-live="polite"` |
-| `Sheet` / `Modal` | Ações focadas | Bottom sheet no mobile (raio 24 no topo), dialog centralizado no desktop. Foco preso dentro, Esc fecha. `Modal` (`components/ui/Modal.tsx`) usa o `<dialog>` nativo com `showModal()`; fundo `grey-800` a 60%, `shadow-lg`, botão fechar de 44px com `aria-label` |
+| `Sheet` / `Modal` | Ações focadas | Bottom sheet no mobile (raio 24 no topo), dialog centralizado no desktop. Foco preso dentro, Esc fecha. `Modal` (`components/ui/Modal.tsx`) usa o `<dialog>` nativo com `showModal()`; fundo `grey-800` a 60%, `shadow-lg`, botão fechar de 44px com `aria-label`. Prop `placement`: `responsive` (padrão; sheet abaixo de lg, dialog a partir de lg) ou `sheet` (sempre bottom sheet com a largura do app do cliente, `max-w-phone`, subindo da base em `slow`), usada no lado do cliente |
 | `Skeleton` | Carregamento | Blocos `grey-100` com pulso suave |
 | `ProgressBar` (novo) | Progresso de uma tarefa | Trilho `grey-100` de 8px, preenchimento `brand-red`, `role="progressbar"` com `aria-valuenow`/`aria-valuemax`. Sem total conhecido, pulsa como indeterminada. O texto do progresso fica fora da barra, em região `aria-live` |
 | `EmptyState` | Sem dados | Caixa com borda `grey-200`, raio 24, texto `grey-600` centralizado e ação sugerida (padrão do app: "Ao fazer check-in, suas visitas serão registradas aqui"). Variante `tone="error"`: ícone `red-deep`, `role="alert"` e ação de recuperação ("Tentar de novo"), usada nos estados de erro |
@@ -211,7 +211,11 @@ Estados obrigatórios para todo componente interativo: default, hover, focus-vis
 | `OrderHistoryItem` + `PostOrderInvite` | Convite no histórico de pedidos | Item de pedido de delivery com o `InviteCard` compacto logo abaixo: "Que tal conhecer o salão?" |
 | `CheckinSheet` | Check-in no salão | Sheet com campo "Palavra do dia", botão primário "Fazer check-in"; sucesso com selo animado e mensagem; erro inline em `red-deep` com instrução |
 | `ProfileStats` | Perfil do Comer Fora | Três contadores (Visitas, Reservas, Avaliações) em `text-headline`, rótulo `grey-600`; seção "Seus restaurantes" |
-| `BottomNav` | Navegação do app | 4 itens (Início, Busca, Pedidos, Perfil), ícones de 24px, ativo em `black` 600, inativo `grey-600`. Fixo na base da moldura |
+| `BottomNav` | Navegação do app | 4 itens (Início, Busca, Pedidos, Perfil), ícones de 24px, ativo em `black` 600, inativo `grey-600`. Fixo na base da moldura. Na demo, "Busca" leva à seção "Perto de você" do início |
+| `PhoneFrame` (novo) | Moldura do app do cliente | Abaixo de md: tela cheia branca. A partir de md: celular de 430px (`max-w-phone`) centralizado sobre `cream-50`, raio 24, `shadow-lg`, altura mínima de 800px. Sem rolagem interna (`overflow-clip`), para a `BottomNav` grudar na base da janela |
+| `ProfileCard` (novo) | Escolher perfil em `/cliente` | Card-link com borda `grey-200`, raio 16: avatar `grey-100` com ícone, apelido `text-title-sm`, "Mora a 1,2 km · Pede {prato}" em `text-body-sm grey-600` e `Badge` da etiqueta com ícone ("Tem convite" `info`, "Grupo de comparação" e "Fora da campanha" `neutral`). Lista filtrada por `ChipGroup` com a contagem de cada etiqueta, 12 por vez com "Mostrar mais" |
+| `DemoNote` (novo) | Explicar a demo dentro do app | `InfoCallout` com ícone de frasco e título "Na demo". Fala com o avaliador (grupo do perfil, palavra do dia), nunca com o cliente final |
+| `RestaurantHeader` (novo) | Topo da página do restaurante | `FoodImage` 16:9 com raio 24 embaixo, `RestaurantLogo` de 64px sobreposto, nome em `text-headline`, "cozinha · bairro · distância" em `text-body-sm grey-600` |
 
 ### 4.3 Restaurante (painel)
 
@@ -420,6 +424,9 @@ O app é essencialmente plano; profundidade só onde há sobreposição real.
   --shadow-sm: 0 1px 2px rgba(63, 62, 62, 0.08);
   --shadow-md: 0 4px 16px rgba(63, 62, 62, 0.12);
   --shadow-lg: 0 12px 32px rgba(63, 62, 62, 0.16);
+
+  /* Largura do app do cliente (max-w-phone) */
+  --container-phone: 430px;
 
   /* Movimento */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
