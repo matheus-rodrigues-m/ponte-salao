@@ -15,12 +15,12 @@ const CATEGORIES: readonly { title: string; icon: LucideIcon }[] = [
 
 export function BenefitCategoryCards({ href }: { href: string }) {
   return (
-    <ul className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1">
+    <ul className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 py-1">
       {CATEGORIES.map(({ title, icon: Icon }) => (
         <li key={title} className="shrink-0 snap-start">
           <Link
             href={href}
-            className="flex h-45 w-35 flex-col justify-between rounded-lg bg-(image:--gradient-hero) p-4 text-white transition-opacity duration-120 ease-standard hover:opacity-90 focus-visible:outline-grey-800"
+            className="flex h-45 w-35 flex-col justify-between rounded-lg bg-(image:--gradient-hero) p-4 text-white transition-opacity duration-120 ease-standard hover:opacity-90"
           >
             <span className="text-title">{title}</span>
             <Icon size={48} strokeWidth={1.5} aria-hidden="true" className="self-end opacity-90" />

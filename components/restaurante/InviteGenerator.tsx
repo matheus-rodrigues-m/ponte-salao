@@ -122,6 +122,7 @@ export function InviteGenerator({ campaignId, status, testCount }: InviteGenerat
       </div>
 
       <Button
+        variant="primary"
         icon={phase === "error" || interrupted ? RotateCcw : Sparkles}
         loading={running}
         onClick={generate}

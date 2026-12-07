@@ -35,7 +35,7 @@ export async function POST(_req: Request, ctx: RouteContext<"/api/campaigns/[id]
     return jsonError(500, "Não foi possível começar a geração agora. Tente de novo em instantes.");
   }
   if (!claimed) {
-    return jsonError(409, "Os convites desta campanha já foram gerados. Recarregue a página para ver a amostra.");
+    return jsonError(409, "Os convites desta campanha já foram gerados. Recarregue a página pra ver a amostra.");
   }
 
   const encoder = new TextEncoder();

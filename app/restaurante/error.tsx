@@ -13,8 +13,9 @@ export default function OverviewError({ error, retry }: { error: unknown; retry:
   return (
     <EmptyState
       tone="error"
+      headingLevel="h1"
       title="Não foi possível carregar o painel"
-      description="Pode ser uma falha passageira na conexão com o banco. Tente de novo em instantes."
+      description="Pode ser uma falha passageira de conexão. Tente de novo em instantes."
       action={
         <Button variant="primary" icon={RotateCw} onClick={() => retry()}>
           Tentar de novo

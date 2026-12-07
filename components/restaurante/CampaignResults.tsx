@@ -1,4 +1,4 @@
-import { Clock, RotateCcw } from "lucide-react";
+import { ChevronDown, Clock, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 import { SimulatedBadge } from "@/components/restaurante/CampaignStatusBadge";
 import { InviteFunnel } from "@/components/restaurante/InviteFunnel";
@@ -48,9 +48,9 @@ export async function CampaignResults({ campaign }: CampaignResultsProps) {
   return (
     <ResultsFrame isSeed={campaign.is_seed}>
       {!campaign.is_seed && (
-        <InfoCallout icon={Clock} title="Na vida real, o resultado é lido depois de 30 dias.">
+        <InfoCallout icon={Clock} title="Na vida real, o resultado é lido depois de 30 dias">
           Aqui contam só os check-ins feitos nesta demo. Entre como cliente convidado, faça check-in e recarregue
-          esta página para ver o número mudar.
+          esta página pra ver o número mudar.
         </InfoCallout>
       )}
 
@@ -63,6 +63,7 @@ export async function CampaignResults({ campaign }: CampaignResultsProps) {
           description={extraVisitsSentence(results)}
         />
         <KpiTile
+          className="col-span-2 sm:col-span-1"
           label="Diferença entre os grupos"
           value={<WithUnit value={formatPoints(results.diffPoints)} unit="p.p." />}
           description={`${formatPercent(results.testRate)} dos convidados foram ao salão, contra ${formatPercent(
@@ -70,6 +71,7 @@ export async function CampaignResults({ campaign }: CampaignResultsProps) {
           )} do grupo de comparação. Medida em pontos percentuais (p.p.).`}
         />
         <KpiTile
+          className="col-span-2 sm:col-span-1"
           label="Custo por visita a mais"
           value={
             results.costPerExtraVisitCents === null ? (
@@ -97,6 +99,7 @@ export async function CampaignResults({ campaign }: CampaignResultsProps) {
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-12">
         <ResultsChart
           className="lg:col-span-7"
+          isSeed={campaign.is_seed}
           testRate={results.testRate}
           controlRate={results.controlRate}
           testVisitors={results.testVisitors}
@@ -108,11 +111,13 @@ export async function CampaignResults({ campaign }: CampaignResultsProps) {
       </div>
 
       <InfoCallout title="Como ler este resultado" className="mt-6">
-        Ao criar a campanha, sorteamos {plural(results.nControl, "cliente", "clientes")} do segmento para não
-        receber nada: é o grupo de comparação (também chamado de grupo controle). Parte das pessoas viria ao salão de
+        Ao criar a campanha, sorteamos {plural(results.nControl, "cliente", "clientes")} do segmento pra não
+        receber nada: é o grupo de comparação. Parte das pessoas viria ao salão de
         qualquer jeito, e esse grupo mostra quantas. O que o grupo convidado visitou além disso são as visitas a mais
         por causa do convite.
       </InfoCallout>
+
+      <TechnicalTerms results={results} />
     </ResultsFrame>
   );
 }
@@ -128,7 +133,7 @@ function ResultsFrame({ isSeed, children }: { isSeed: boolean; children: ReactNo
       </div>
       <p className="mt-1 mb-4 text-body-sm text-grey-600">
         {isSeed
-          ? "Primeiras visitas ao salão nos 30 dias depois do envio. Visitas simuladas para a demo."
+          ? "Primeiras visitas ao salão nos 30 dias depois do envio. Visitas simuladas pra demo."
           : "Primeiras visitas ao salão desde o envio, comparando quem recebeu o convite com quem não recebeu."}
       </p>
       {children}
@@ -178,17 +183,48 @@ function signalSentence(r: Results): string {
   if (r.signal.pValue !== null) {
     const diff = Math.round(r.diffPoints * 10) / 10;
     if (diff === 0) {
-      return "Até agora, os dois grupos visitaram na mesma proporção. Ainda não dá para dizer que o convite trouxe gente nova.";
+      return "Até agora, os dois grupos visitaram na mesma proporção. Ainda não dá pra dizer que o convite trouxe gente nova.";
     }
     if (diff < 0) {
-      return "Até agora, o grupo de comparação visitou mais que os convidados. Ainda não dá para dizer que o convite trouxe gente nova.";
+      return "Até agora, o grupo de comparação visitou mais que os convidados. Ainda não dá pra dizer que o convite trouxe gente nova.";
     }
   }
-  const p = r.signal.pValue === null ? "" : ` (teste z, p = ${r.signal.pValue.toFixed(2).replace(".", ",")})`;
-  if (r.signal.level === "strong") return `A diferença dificilmente é acaso${p}.`;
-  if (r.signal.level === "moderate") return `A diferença provavelmente não é acaso, mas vale acompanhar${p}.`;
-  if (r.signal.pValue === null) return "Ainda não há visitas suficientes para comparar os grupos.";
-  return `Com ${plural(r.nControl, "cliente", "clientes")} na comparação, a diferença ainda pode ser acaso. Com mais gente, o sinal fica claro${p}.`;
+  if (r.signal.level === "strong") return "A diferença dificilmente é acaso.";
+  if (r.signal.level === "moderate") return "A diferença provavelmente não é acaso, mas vale acompanhar.";
+  if (r.signal.pValue === null) return "Ainda não há visitas suficientes pra comparar os grupos.";
+  return `Com ${plural(r.nControl, "cliente", "clientes")} na comparação, a diferença ainda pode ser acaso. Com mais gente, o sinal fica claro.`;
+}
+
+/**
+ * Termos técnicos (DESIGN.md §7 e §11): a tela usa linguagem simples, e os nomes estatísticos ficam
+ * aqui, revelados só pra quem quiser.
+ */
+function TechnicalTerms({ results }: { results: Results }) {
+  const p = results.signal.pValue;
+  return (
+    <details className="group mt-3 rounded-sm text-body-sm text-grey-600">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm px-1 font-semibold text-grey-800 [&::-webkit-details-marker]:hidden">
+        Termos técnicos
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className="transition-transform duration-200 ease-standard group-open:rotate-180"
+        />
+      </summary>
+      <ul className="mt-1 flex list-disc flex-col gap-1 pl-6">
+        <li>Grupo de comparação é o que a estatística chama de grupo controle.</li>
+        <li>
+          Visitas a mais por causa do convite é o lift da campanha ({formatPoints(results.diffPoints)} de diferença
+          entre as taxas).
+        </li>
+        <li>
+          {p === null
+            ? "A força do sinal vem de um teste z de duas proporções, calculado quando há visitas."
+            : `A força do sinal vem de um teste z de duas proporções (p = ${p.toFixed(2).replace(".", ",")}).`}
+        </li>
+      </ul>
+    </details>
+  );
 }
 
 /** Carregamento da seção de resultado. */

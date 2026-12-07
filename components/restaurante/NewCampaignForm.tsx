@@ -1,6 +1,6 @@
 "use client";
 
-import { Send } from "lucide-react";
+import { Check } from "lucide-react";
 import { startTransition, useActionState, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { createCampaign, type ActionResult, type CreateCampaignInput } from "@/app/restaurante/actions";
 import { BenefitTag } from "@/components/ui/BenefitTag";
@@ -178,7 +178,7 @@ export function NewCampaignForm({ candidates, activeCustomerIds, menu }: NewCamp
           <Button
             type="submit"
             variant="primary"
-            icon={Send}
+            icon={Check}
             loading={pending}
             disabled={blocked || costError !== null}
             aria-describedby={blocked ? "blocked-reason" : undefined}

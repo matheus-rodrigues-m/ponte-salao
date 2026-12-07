@@ -43,6 +43,9 @@ export function CheckinSheet({
   const [word, setWord] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<CheckinOutcome | null>(null);
+  // Benefício no momento do check-in: depois dele, a página revalida e o `benefit` salvo deixa de existir.
+  const [usedBenefit, setUsedBenefit] = useState<CheckinSheetProps["benefit"]>(undefined);
+  const successRef = useRef<HTMLParagraphElement>(null);
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
@@ -52,6 +55,8 @@ export function CheckinSheet({
   // O Modal (filho) abre o <dialog> no efeito dele, que roda antes deste: aí o foco vai pro campo.
   useEffect(() => {
     if (open && !outcome) inputRef.current?.focus();
+    // No sucesso o campo some: o foco vai pro título do resultado, que o leitor de tela anuncia.
+    if (open && outcome) successRef.current?.focus();
   }, [open, outcome]);
 
   function close() {
@@ -62,6 +67,7 @@ export function CheckinSheet({
       setWord("");
       setError(null);
       setOutcome(null);
+      setUsedBenefit(undefined);
     }, 0);
   }
 
@@ -74,9 +80,11 @@ export function CheckinSheet({
       return;
     }
     setError(null);
+    const benefitAtSubmit = benefit;
     startTransition(async () => {
       const result = await checkIn({ customerId, restaurantId, word, inviteId });
       if (result.ok) {
+        setUsedBenefit(benefitAtSubmit);
         setOutcome(result.outcome);
       } else {
         setError(result.error);
@@ -92,7 +100,7 @@ export function CheckinSheet({
       open={open}
       onClose={close}
       placement="sheet"
-      title={`Check-in na ${restaurantName}`}
+      title={`Check-in · ${restaurantName}`}
       description={success ? undefined : "Digite a palavra do dia. Peça ao atendente, ela muda todo dia."}
     >
       <div aria-live="polite">
@@ -101,16 +109,20 @@ export function CheckinSheet({
             <span className="inline-flex size-20 animate-pop-in items-center justify-center rounded-full bg-pink-light text-red-deep">
               <BadgeCheck size={48} aria-hidden="true" />
             </span>
-            <p className="text-headline text-grey-800">{success.title}</p>
+            <p ref={successRef} tabIndex={-1} className="text-headline text-grey-800">
+              {success.title}
+            </p>
             <p className="text-body text-grey-800">{success.detail}</p>
-            {outcome.source === "invite" && benefit && <BenefitTag type={benefit.type} label={benefit.label} />}
+            {outcome.source === "invite" && usedBenefit && (
+              <BenefitTag type={usedBenefit.type} label={usedBenefit.label} />
+            )}
           </div>
         ) : null}
       </div>
 
       {success ? (
         <div className="mt-2 flex flex-col gap-3">
-          <ButtonLink href={`/cliente/${customerId}/perfil`} variant="primary" className="w-full">
+          <ButtonLink href={`/cliente/${customerId}/perfil`} variant="secondary" className="w-full">
             Ver minhas visitas
           </ButtonLink>
           <Button variant="secondary" onClick={close} className="w-full">

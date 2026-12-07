@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/Button";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/cliente/ClientSkeletons";
@@ -57,18 +57,22 @@ async function Restaurant({ params }: { params: Promise<{ customerId: string; re
           </InfoCallout>
         )}
         {!saved && notSaved && (
-          <InfoCallout title="Você tem um convite daqui">
-            Salve o benefício ({notSaved.benefitLabel}) antes do check-in.{" "}
-            <Link
+          <div className="flex flex-col gap-3">
+            <InfoCallout title="Você tem um convite daqui">
+              Salve o benefício ({notSaved.benefitLabel}) antes do check-in, pra ele valer na sua primeira visita.
+            </InfoCallout>
+            <ButtonLink
               href={`/cliente/${profile.id}/convites/${notSaved.id}`}
-              className="inline-flex min-h-11 items-center gap-1 font-semibold underline underline-offset-4"
+              variant="primary"
+              icon={ArrowRight}
+              className="w-full"
             >
               Ver convite
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </InfoCallout>
+            </ButtonLink>
+          </div>
         )}
 
+        {mains.length > 0 && (
         <section aria-labelledby="menu-title">
           <h2 id="menu-title" className="mb-3 text-title text-grey-800">
             Destaques do cardápio
@@ -82,6 +86,7 @@ async function Restaurant({ params }: { params: Promise<{ customerId: string; re
             ))}
           </ul>
         </section>
+        )}
 
         <section aria-labelledby="checkin-title" className="flex flex-col gap-3">
           <h2 id="checkin-title" className="text-title text-grey-800">
@@ -96,6 +101,7 @@ async function Restaurant({ params }: { params: Promise<{ customerId: string; re
             restaurantName={restaurant.name}
             dailyWord={restaurant.daily_word}
             savedBenefit={saved ? { type: saved.benefitType, label: saved.benefitLabel } : undefined}
+            variant={!saved && notSaved ? "secondary" : "primary"}
           />
         </section>
       </div>

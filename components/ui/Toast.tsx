@@ -10,7 +10,14 @@ import { useEffect } from "react";
 
 export const TOAST_DURATION_MS = 4000;
 
-export function Toast({ message, onDismiss }: { message: string | null; onDismiss: () => void }) {
+type ToastProps = {
+  message: string | null;
+  onDismiss: () => void;
+  /** "aboveNav" no app do cliente, para não cobrir a BottomNav. */
+  position?: "bottom" | "aboveNav";
+};
+
+export function Toast({ message, onDismiss, position = "bottom" }: ToastProps) {
   useEffect(() => {
     if (!message) return;
     const timer = setTimeout(onDismiss, TOAST_DURATION_MS);
@@ -21,7 +28,7 @@ export function Toast({ message, onDismiss }: { message: string | null; onDismis
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-6 z-400 flex justify-center px-4"
+      className={`pointer-events-none fixed inset-x-0 z-400 flex justify-center px-4 ${position === "aboveNav" ? "bottom-20" : "bottom-6"}`}
     >
       {message && (
         <p className="flex animate-fade-in items-center gap-2 rounded-full bg-grey-800 px-5 py-3 text-body-sm font-medium text-white shadow-md">

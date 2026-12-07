@@ -47,8 +47,8 @@ export function ResetDemoButton() {
         title="Reiniciar a demo?"
         description={
           <p>
-            Isso apaga as campanhas, os convites e os check-ins criados nesta demo. A base de clientes e a
-            campanha anterior continuam. Essa ação não pode ser desfeita.
+            Isso apaga as campanhas, os convites e os check-ins criados nesta demo. Os clientes de delivery e
+            a campanha anterior continuam. Essa ação não pode ser desfeita.
           </p>
         }
         actions={

@@ -30,7 +30,7 @@ export function ControlSplitBar({ testCount, controlCount, className = "" }: Con
           <span>
             <strong className="font-semibold">Recebem convite</strong>{" "}
             <span className="text-grey-600">
-              · {testPct}% · {plural(testCount, "cliente", "clientes")}
+              · {total > 0 && `${testPct}% · `}{plural(testCount, "cliente", "clientes")}
             </span>
           </span>
         </li>
@@ -39,7 +39,7 @@ export function ControlSplitBar({ testCount, controlCount, className = "" }: Con
           <span>
             <strong className="font-semibold">Grupo de comparação, não recebe</strong>{" "}
             <span className="text-grey-600">
-              · {controlPct}% · {plural(controlCount, "cliente", "clientes")}
+              · {total > 0 && `${controlPct}% · `}{plural(controlCount, "cliente", "clientes")}
             </span>
           </span>
         </li>

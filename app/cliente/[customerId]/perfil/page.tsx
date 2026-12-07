@@ -41,10 +41,7 @@ async function Profile({ params }: { params: Promise<{ customerId: string }> }) 
         </span>
         <div className="min-w-0">
           <h1 className="text-headline text-grey-800">{profile.nickname}</h1>
-          <p className="flex items-center gap-1 text-body-sm text-grey-600">
-            <MapPin size={16} aria-hidden="true" />
-            Mora a {formatKm(profile.distanceKm)} da Cantina Nonna Lia
-          </p>
+          <p className="text-body-sm text-grey-600">Seu perfil no Comer Fora</p>
         </div>
       </header>
 
@@ -52,7 +49,10 @@ async function Profile({ params }: { params: Promise<{ customerId: string }> }) 
 
       <DemoNote>
         <span className="flex flex-col items-start gap-2">
-          <span>Este perfil está assim na campanha:</span>
+          <span>
+            {profile.nickname} mora a {formatKm(profile.distanceKm)} da Cantina Nonna Lia. Situação deste perfil na
+            campanha:
+          </span>
           <ProfileLabelBadge label={profile.label} />
         </span>
       </DemoNote>

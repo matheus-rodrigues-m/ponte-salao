@@ -14,6 +14,7 @@ export default function ClientError({ error, retry }: { error: unknown; retry: (
     <div className="px-5 py-8">
       <EmptyState
         tone="error"
+        headingLevel="h1"
         title="Não deu pra carregar esta tela"
         description="Pode ser uma falha passageira na conexão. Tente de novo em instantes."
         action={

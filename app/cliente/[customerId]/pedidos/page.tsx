@@ -60,6 +60,11 @@ async function Orders({ params }: { params: Promise<{ customerId: string }> }) {
     }
   }
 
+  const inviteFor = (order: (typeof orders)[number]) =>
+    latestByRestaurant.has(order.id) ? usable.find((i) => i.restaurant.id === order.restaurant.id) : undefined;
+  // Um único primário por tela: só o primeiro convite da lista.
+  const firstInviteOrderId = orders.find((order) => inviteFor(order))?.id;
+
   return (
     <section aria-labelledby="orders-title">
       <h2 id="orders-title" className="mb-3 text-title text-grey-800">
@@ -67,9 +72,7 @@ async function Orders({ params }: { params: Promise<{ customerId: string }> }) {
       </h2>
       <ul className="flex flex-col gap-3">
         {orders.map((order) => {
-          const invite = latestByRestaurant.has(order.id)
-            ? usable.find((i) => i.restaurant.id === order.restaurant.id)
-            : undefined;
+          const invite = inviteFor(order);
           return (
             <li key={order.id} className="flex flex-col gap-2">
               <OrderHistoryItem order={order} />
@@ -77,7 +80,7 @@ async function Orders({ params }: { params: Promise<{ customerId: string }> }) {
                 <InviteCard invite={invite} compact>
                   <ButtonLink
                     href={`/cliente/${profile.id}/convites/${invite.id}`}
-                    variant="primary"
+                    variant={order.id === firstInviteOrderId ? "primary" : "secondary"}
                     icon={ArrowRight}
                     className="w-full"
                   >

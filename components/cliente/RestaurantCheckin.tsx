@@ -13,11 +13,13 @@ export function RestaurantCheckin(props: {
   restaurantName: string;
   dailyWord: string;
   savedBenefit?: { type: BenefitType; label: string };
+  /** "secondary" quando há um convite ainda não salvo: o primário da tela passa a ser "Ver convite". */
+  variant?: "primary" | "secondary";
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="primary" icon={Store} onClick={() => setOpen(true)} className="w-full">
+      <Button variant={props.variant ?? "primary"} icon={Store} onClick={() => setOpen(true)} className="w-full">
         Fazer check-in
       </Button>
       <CheckinSheet

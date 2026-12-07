@@ -176,6 +176,8 @@ Se o avaliador perguntar: a troca é deliberada, por licença. A substituta pres
 
 Estados obrigatórios para todo componente interativo: default, hover, focus-visible, active/pressed, disabled e loading, além de empty e error quando houver dados.
 
+**Exceções do anel de foco** (o padrão é 2px `grey-800` com offset de 2px, em `globals.css`): sobre `grey-800` (seletor da `PrototypeRibbon`) e sobre o `gradient-hero` (botões redondos do `HeroComerFora`), o anel é branco, porque o `grey-800` fica abaixo de 3:1 sobre vermelho. Na `BottomNav`, o anel é interno (offset negativo), porque a moldura do celular corta o que passa da borda.
+
 ### 4.1 Compartilhados
 
 | Componente | Propósito | Variantes e especificação |
@@ -187,14 +189,14 @@ Estados obrigatórios para todo componente interativo: default, hover, focus-vis
 | `InlineError` (novo) | Erro curto junto do campo ou da ação | Texto `red-deep` `text-body-sm` com ícone de alerta 16px, `role="alert"`. Nunca só cor |
 | `BenefitTag` | Mostrar o benefício | Pill, fundo `success-50`, texto `success-700` 14/600, ícone 16px à esquerda. Textos padrão: "Leve 2, pague 1", "Ganhe cortesia", "R$ 10 no local", "10% de cashback" |
 | `Badge` | Novidade e status curto | "Novo": pill `brand-red`, texto branco 12/700. Status: fundo claro semântico mais texto escuro do mesmo tom (`neutral`, `info`, `warning`; verde fica reservado ao `BenefitTag`) |
-| `Toast` | Retorno rápido | Fundo `grey-800`, texto branco, 4 segundos, `aria-live="polite"` |
+| `Toast` | Retorno rápido | Fundo `grey-800`, texto branco, 4 segundos, `aria-live="polite"`. Prop `position`: `bottom` (padrão) ou `aboveNav`, usada no app do cliente para não cobrir a `BottomNav` |
 | `Sheet` / `Modal` | Ações focadas | Bottom sheet no mobile (raio 24 no topo), dialog centralizado no desktop. Foco preso dentro, Esc fecha. `Modal` (`components/ui/Modal.tsx`) usa o `<dialog>` nativo com `showModal()`; fundo `grey-800` a 60%, `shadow-lg`, botão fechar de 44px com `aria-label`. Prop `placement`: `responsive` (padrão; sheet abaixo de lg, dialog a partir de lg) ou `sheet` (sempre bottom sheet com a largura do app do cliente, `max-w-phone`, subindo da base em `slow`), usada no lado do cliente |
 | `Skeleton` | Carregamento | Blocos `grey-100` com pulso suave |
 | `ProgressBar` (novo) | Progresso de uma tarefa | Trilho `grey-100` de 8px, preenchimento `brand-red`, `role="progressbar"` com `aria-valuenow`/`aria-valuemax`. Sem total conhecido, pulsa como indeterminada. O texto do progresso fica fora da barra, em região `aria-live` |
-| `EmptyState` | Sem dados | Caixa com borda `grey-200`, raio 24, texto `grey-600` centralizado e ação sugerida (padrão do app: "Ao fazer check-in, suas visitas serão registradas aqui"). Variante `tone="error"`: ícone `red-deep`, `role="alert"` e ação de recuperação ("Tentar de novo"), usada nos estados de erro |
+| `EmptyState` | Sem dados | Caixa com borda `grey-200`, raio 24, texto `grey-600` centralizado e ação sugerida (padrão do app: "Ao fazer check-in, suas visitas serão registradas aqui"). Variante `tone="error"`: ícone `red-deep`, `role="alert"` e ação de recuperação ("Tentar de novo"), usada nos estados de erro. Prop `headingLevel` (`p` padrão; `h1` quando o estado ocupa a tela inteira, como em erro e "não encontrado") |
 | `BrandLogo` | Logotipo e símbolo do iFood | Props `variant` (`logo`, `symbol`) e `tone` (`red`, `white`, `current`), altura mínima de 28px, área de respiro embutida, `alt="iFood"`. Usa só os arquivos de `public/brand/` (Seção 1.1) |
 | `PrototypeRibbon` | Honestidade da demo | Faixa fixa no topo, fundo `grey-800`, texto branco 12/500: "Protótipo · dados fictícios". Traz o seletor **Restaurante \| Cliente**. **Obrigatória em todas as telas** |
-| `DemoGuide` | Guiar o avaliador | Card recolhível com os passos da demo (1, 2, 3) e um link direto para cada etapa |
+| `DemoGuide` | Guiar o avaliador | Card recolhível (`details` nativo, aberto por padrão, `summary` de 44px) "Como testar em 5 passos": criar campanha → gerar convites → aprovar e enviar → virar cliente e fazer check-in → ver resultado. Cada passo com número, título, frase e link direto para a etapa (o id da campanha ao vivo vem do banco; regra pura em `lib/rules/demoSteps.ts`). Estado em ícone e texto: `Badge` "Feito" (`neutral`) e "Próximo" (`info`), marcador `grey-800` com check ou `brand-red` com o número. Variante `full` (página `/`): o link do próximo passo é o único primary da tela. Variante `compact` (ao lado da moldura do celular, lg+): sem descrição e sem primary |
 | `RestaurantLogo` | Identidade fictícia | Monograma (iniciais) num quadrado com raio 16, fundo de uma cor secundária da paleta e borda branca de 2px quando sobre imagem |
 | `FoodImage` | Imagem de comida | Placeholder ilustrado: fundo `cream-100` ou `peach` com ícone Lucide da cozinha. Nunca foto real |
 
@@ -212,7 +214,7 @@ Estados obrigatórios para todo componente interativo: default, hover, focus-vis
 | `CheckinSheet` | Check-in no salão | Sheet com campo "Palavra do dia", botão primário "Fazer check-in"; sucesso com selo animado e mensagem; erro inline em `red-deep` com instrução |
 | `ProfileStats` | Perfil do Comer Fora | Três contadores (Visitas, Reservas, Avaliações) em `text-headline`, rótulo `grey-600`; seção "Seus restaurantes" |
 | `BottomNav` | Navegação do app | 4 itens (Início, Busca, Pedidos, Perfil), ícones de 24px, ativo em `black` 600, inativo `grey-600`. Fixo na base da moldura. Na demo, "Busca" leva à seção "Perto de você" do início |
-| `PhoneFrame` (novo) | Moldura do app do cliente | Abaixo de md: tela cheia branca. A partir de md: celular de 430px (`max-w-phone`) centralizado sobre `cream-50`, raio 24, `shadow-lg`, altura mínima de 800px. Sem rolagem interna (`overflow-clip`), para a `BottomNav` grudar na base da janela |
+| `PhoneFrame` (novo) | Moldura do app do cliente | Abaixo de md: tela cheia branca. A partir de md: celular de 430px (`max-w-phone`) centralizado sobre `cream-50`, raio 24, `shadow-lg`, altura mínima de 800px. Sem rolagem interna (`overflow-clip`), para a `BottomNav` grudar na base da janela. Prop `aside`: a partir de lg, o `DemoGuide` compacto (320px, sticky) fica ao lado do celular |
 | `ProfileCard` (novo) | Escolher perfil em `/cliente` | Card-link com borda `grey-200`, raio 16: avatar `grey-100` com ícone, apelido `text-title-sm`, "Mora a 1,2 km · Pede {prato}" em `text-body-sm grey-600` e `Badge` da etiqueta com ícone ("Tem convite" `info`, "Grupo de comparação" e "Fora da campanha" `neutral`). Lista filtrada por `ChipGroup` com a contagem de cada etiqueta, 12 por vez com "Mostrar mais" |
 | `DemoNote` (novo) | Explicar a demo dentro do app | `InfoCallout` com ícone de frasco e título "Na demo". Fala com o avaliador (grupo do perfil, palavra do dia), nunca com o cliente final |
 | `RestaurantHeader` (novo) | Topo da página do restaurante | `FoodImage` 16:9 com raio 24 embaixo, `RestaurantLogo` de 64px sobreposto, nome em `text-headline`, "cozinha · bairro · distância" em `text-body-sm grey-600` |

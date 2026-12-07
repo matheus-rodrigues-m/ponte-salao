@@ -49,13 +49,14 @@ export async function sendInvites(campaignId: string): Promise<ActionResult> {
     const { data, error } = await getSupabase().rpc("send_campaign_invites", { p_campaign_id: campaignId });
     if (error) {
       if (error.message.includes("campaign_not_ready")) {
-        return { ok: false, error: "Esta campanha não está pronta pra envio. Recarregue a página para ver o status." };
+        return { ok: false, error: "Esta campanha não está pronta pra envio. Recarregue a página pra ver o status." };
       }
       if (error.message.includes("no_invites")) {
         return { ok: false, error: "Não há convites pra enviar. Gere os convites de novo." };
       }
       if (error.code === "PGRST202") {
-        return { ok: false, error: "O banco ainda não tem a função de envio. Rode de novo o supabase/schema.sql." };
+        console.error("sendInvites: falta a função send_campaign_invites. Rode de novo o supabase/schema.sql.");
+        return { ok: false, error: "Não deu pra enviar. A demo não está configurada por completo. Avise quem enviou o link." };
       }
       throw new Error(error.message);
     }

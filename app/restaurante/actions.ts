@@ -70,7 +70,7 @@ export async function createCampaign(_prev: ActionResult | null, input: CreateCa
       listSegmentCandidates(),
       getActiveCustomerIds(),
     ]);
-    if (!restaurant) return { ok: false, error: "O restaurante da demo não foi encontrado. Rode o seed e tente de novo." };
+    if (!restaurant) return { ok: false, error: "O restaurante da demo não foi encontrado. Os dados fictícios ainda não foram carregados." };
 
     // R1 + R4, recalculados aqui: o navegador só mostra a prévia.
     const { eligible } = segmentCustomers(candidates, filters, activeIds);
@@ -116,7 +116,8 @@ export async function createCampaign(_prev: ActionResult | null, input: CreateCa
         };
       }
       if (error.code === "PGRST202") {
-        return { ok: false, error: "O banco ainda não tem a função de criar campanhas. Rode de novo o supabase/schema.sql." };
+        console.error("createCampaign: falta a função create_campaign. Rode de novo o supabase/schema.sql.");
+        return { ok: false, error: "Não deu pra criar a campanha. A demo não está configurada por completo. Avise quem enviou o link." };
       }
       throw new Error(error.message);
     }
@@ -139,7 +140,7 @@ function todayInBrazil(): string {
 export async function generateDailyWord(): Promise<ActionResult> {
   try {
     const restaurant = await getRestaurant();
-    if (!restaurant) return { ok: false, error: "O restaurante da demo não foi encontrado. Rode o seed e tente de novo." };
+    if (!restaurant) return { ok: false, error: "O restaurante da demo não foi encontrado. Os dados fictícios ainda não foram carregados." };
 
     const word = pickNewDailyWord(restaurant.daily_word, mulberry32(newRandomSeed()));
     const { error } = await getSupabase()
@@ -162,7 +163,8 @@ export async function resetDemo(): Promise<ActionResult> {
     const { error } = await getSupabase().rpc("reset_demo");
     if (error) {
       if (error.code === "PGRST202") {
-        return { ok: false, error: "O banco ainda não tem a função de reiniciar. Rode de novo o supabase/schema.sql." };
+        console.error("resetDemo: falta a função reset_demo. Rode de novo o supabase/schema.sql.");
+        return { ok: false, error: "Não deu pra reiniciar. A demo não está configurada por completo. Avise quem enviou o link." };
       }
       throw new Error(error.message);
     }

@@ -45,7 +45,7 @@ async function NewCampaignContent() {
     return (
       <EmptyState
         title="A demo ainda não tem clientes"
-        description="Rode o seed pra criar o restaurante e os clientes fictícios de delivery. Depois, recarregue esta página."
+        description="Os dados fictícios da demo ainda não foram carregados. Avise quem enviou o link e recarregue a página depois."
       />
     );
   }

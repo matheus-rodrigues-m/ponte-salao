@@ -14,6 +14,8 @@ type ResultsChartProps = {
   nTest: number;
   controlVisitors: number;
   nControl: number;
+  /** Campanha do seed: janela de 30 dias. Ao vivo: desde o envio. */
+  isSeed: boolean;
   className?: string;
 };
 
@@ -27,6 +29,7 @@ export function ResultsChart({
   nTest,
   controlVisitors,
   nControl,
+  isSeed,
   className = "",
 }: ResultsChartProps) {
   // Escala fixa (no mínimo 20%, depois de 10 em 10), para 1,7% não parecer uma barra cheia.
@@ -52,11 +55,15 @@ export function ResultsChart({
 
   return (
     <figure aria-labelledby="results-chart-title" className={`rounded-md bg-white p-5 shadow-sm sm:p-6 ${className}`}>
-      <h3 id="results-chart-title" className="text-title-sm text-grey-800">
-        Taxa de primeira visita
-      </h3>
-      <figcaption className="mt-1 text-body-sm text-grey-600">
-        Quantos de cada grupo foram ao salão pela primeira vez nos 30 dias depois do envio.
+      <figcaption>
+        <h3 id="results-chart-title" className="text-title-sm text-grey-800">
+          Taxa de primeira visita
+        </h3>
+        <p className="mt-1 text-body-sm text-grey-600">
+          {isSeed
+            ? "Quantos de cada grupo foram ao salão pela primeira vez nos 30 dias depois do envio."
+            : "Quantos de cada grupo foram ao salão pela primeira vez desde o envio."}
+        </p>
       </figcaption>
 
       <ul className="mt-6 grid grid-cols-2 gap-4 sm:gap-8">

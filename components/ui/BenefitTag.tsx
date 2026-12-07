@@ -17,9 +17,9 @@ export function BenefitTag({ type, label, className = "" }: { type: BenefitType;
   const Icon = ICONS[type];
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-success-50 px-3 py-1 text-body-sm font-semibold text-success-700 ${className}`}
+      className={`inline-flex max-w-full items-center gap-1 rounded-full bg-success-50 px-3 py-1 text-body-sm font-semibold text-success-700 ${className}`}
     >
-      <Icon size={16} aria-hidden="true" />
+      <Icon size={16} aria-hidden="true" className="shrink-0" />
       {label}
     </span>
   );

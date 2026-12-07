@@ -6,6 +6,7 @@ export default function CampaignNotFound() {
   return (
     <EmptyState
       icon={SearchX}
+      headingLevel="h1"
       title="Campanha não encontrada"
       description="Ela pode ter sido apagada ao reiniciar a demo. Veja as campanhas que existem na visão geral."
       action={

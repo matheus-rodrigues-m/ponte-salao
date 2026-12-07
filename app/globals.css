@@ -155,7 +155,7 @@
 }
 
 :root {
-  --gradient-hero: linear-gradient(120deg, #EA1D2C 0%, #DA5D69 100%);
+  --gradient-hero: linear-gradient(120deg, var(--color-brand-red) 0%, var(--color-pink) 100%);
 }
 
 @layer base {

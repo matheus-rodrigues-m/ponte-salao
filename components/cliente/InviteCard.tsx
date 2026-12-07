@@ -1,4 +1,4 @@
-import { BookmarkCheck } from "lucide-react";
+import { BookmarkCheck, CalendarX, CircleCheck, CircleX, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { BenefitTag } from "@/components/ui/BenefitTag";
@@ -21,8 +21,16 @@ type InviteCardProps = {
   children?: ReactNode;
 };
 
+/** Convite que não vale mais: selo neutro no lugar da validade. */
+const CLOSED_STATES: Partial<Record<ClientInvite["state"], { label: string; icon: LucideIcon }>> = {
+  redeemed: { label: "Benefício usado", icon: CircleCheck },
+  expired: { label: "Vencido", icon: CalendarX },
+  declined: { label: "Dispensado", icon: CircleX },
+};
+
 export function InviteCard({ invite, headingLevel = "h3", compact = false, children }: InviteCardProps) {
   const Heading = headingLevel;
+  const closed = CLOSED_STATES[invite.state];
   return (
     <article className="overflow-hidden rounded-xl border border-grey-200 bg-white">
       <div aria-hidden="true" className="h-1 bg-brand-red" />
@@ -46,8 +54,13 @@ export function InviteCard({ invite, headingLevel = "h3", compact = false, child
               Benefício salvo
             </Badge>
           )}
+          {closed && (
+            <Badge tone="neutral" icon={closed.icon}>
+              {closed.label}
+            </Badge>
+          )}
         </div>
-        {invite.expiresAt && (
+        {invite.expiresAt && !closed && (
           <p className="text-caption text-grey-600">Válido até {formatDayMonth(invite.expiresAt)}, na sua primeira visita</p>
         )}
 

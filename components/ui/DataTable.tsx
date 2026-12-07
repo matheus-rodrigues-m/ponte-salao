@@ -89,7 +89,7 @@ export function DataTable<T>({ caption, columns, rows, getRowKey, initialSort }:
                     key={column.key}
                     scope="col"
                     aria-sort={isSorted ? (sort.direction === "asc" ? "ascending" : "descending") : undefined}
-                    className={`h-12 px-4 text-label text-grey-600 ${alignRight ? "text-right" : "text-left"}`}
+                    className={`h-14 px-4 text-label text-grey-600 ${alignRight ? "text-right" : "text-left"}`}
                   >
                     {column.sortValue ? (
                       <button

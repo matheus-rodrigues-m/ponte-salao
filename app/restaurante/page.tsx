@@ -54,7 +54,7 @@ async function OverviewContent() {
     return (
       <EmptyState
         title="A demo ainda não tem dados"
-        description="Rode o seed pra criar o restaurante e os clientes fictícios de delivery. Depois, recarregue esta página."
+        description="Os dados fictícios da demo ainda não foram carregados. Avise quem enviou o link e recarregue a página depois."
       />
     );
   }
@@ -65,7 +65,7 @@ async function OverviewContent() {
     <div className="flex flex-col gap-8">
       <section aria-labelledby="base-title">
         <h2 id="base-title" className="text-title text-grey-800">
-          Sua base de delivery
+          Seus clientes de delivery
         </h2>
         <p className="mt-1 text-body-sm text-grey-600">
           {restaurant.name} · {restaurant.cuisine} · {restaurant.neighborhood}

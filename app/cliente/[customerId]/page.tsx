@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowRight, Mail } from "lucide-react";
+import { ArrowRight, Mail, MapPin } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BenefitCategoryCards } from "@/components/cliente/BenefitCategoryCards";
@@ -74,6 +74,11 @@ async function Home({ params }: { params: Promise<{ customerId: string }> }) {
               icon={Mail}
               title="Nenhum convite por enquanto"
               description="Quando um restaurante perto de você te convidar pro salão, o convite aparece aqui."
+              action={
+                <ButtonLink href={`${base}#perto`} variant="secondary" icon={MapPin}>
+                  Ver restaurantes perto
+                </ButtonLink>
+              }
             />
           ) : (
             <ul className="flex flex-col gap-4">
@@ -99,7 +104,7 @@ async function Home({ params }: { params: Promise<{ customerId: string }> }) {
           <h2 id="near-title" className="text-title text-grey-800">
             Perto de você
           </h2>
-          <p className="mt-1 mb-4 text-body-sm text-grey-600">Nesta demo, só a Cantina Nonna Lia está aberta pra visita.</p>
+          <DemoNote className="mt-3 mb-4">Só a Cantina Nonna Lia abre nesta demo. Os outros restaurantes são vitrine.</DemoNote>
           <ul className="grid grid-cols-2 gap-3">
             {restaurant && (
               <li>

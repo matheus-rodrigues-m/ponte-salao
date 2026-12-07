@@ -32,7 +32,7 @@ export function PartnerNav() {
 export function PartnerNavLinks({ pathname = "" }: { pathname?: string }) {
   return (
     <nav aria-label="Portal do Parceiro">
-      <ul className="flex gap-1 overflow-x-auto px-2 lg:flex-col lg:overflow-visible lg:px-3">
+      <ul className="flex gap-1 overflow-x-auto px-2 py-1 lg:flex-col lg:overflow-visible lg:px-3 lg:py-0">
         {ITEMS.map(({ href, label, icon: Icon, isActive }) => {
           const active = isActive(pathname);
           return (

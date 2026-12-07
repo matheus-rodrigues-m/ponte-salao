@@ -86,7 +86,7 @@ export function SendInvitesPanel({ campaignId, inviteCount, controlCount, sentAt
           <p className="mt-2 text-body text-grey-800">
             Revise a amostra. Ao aprovar, os {invites} chegam no app de quem está no grupo convidado.
           </p>
-          <Button icon={Send} onClick={() => setOpen(true)} className="mt-4 w-full">
+          <Button variant="primary" icon={Send} onClick={() => setOpen(true)} className="mt-4 w-full">
             Aprovar e enviar
           </Button>
         </>
@@ -107,7 +107,7 @@ export function SendInvitesPanel({ campaignId, inviteCount, controlCount, sentAt
             <Button variant="secondary" onClick={close} disabled={pending}>
               Cancelar
             </Button>
-            <Button icon={Send} loading={pending} onClick={confirm}>
+            <Button variant="primary" icon={Send} loading={pending} onClick={confirm}>
               Enviar convites
             </Button>
           </>

@@ -16,7 +16,7 @@ export default function CustomersError({ error, retry }: { error: unknown; retry
       <EmptyState
         tone="error"
         title="Não foi possível carregar os clientes"
-        description="Pode ser uma falha passageira na conexão com o banco. Tente de novo em instantes."
+        description="Pode ser uma falha passageira de conexão. Tente de novo em instantes."
         action={
           <Button variant="primary" icon={RotateCw} onClick={() => retry()}>
             Tentar de novo

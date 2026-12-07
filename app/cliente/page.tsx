@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { House } from "lucide-react";
 import { Suspense } from "react";
 import { ProfilePicker } from "@/components/cliente/ProfilePicker";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { listProfiles } from "@/lib/data/client";
 
@@ -34,7 +36,12 @@ async function Profiles() {
     return (
       <EmptyState
         title="A demo ainda não tem clientes"
-        description="Rode o seed pra criar os clientes fictícios de delivery. Depois, recarregue esta página."
+        description="Os dados fictícios da demo ainda não foram carregados. Avise quem enviou o link e recarregue a página depois."
+        action={
+          <ButtonLink href="/" variant="secondary" icon={House}>
+            Voltar ao início da demo
+          </ButtonLink>
+        }
       />
     );
   }

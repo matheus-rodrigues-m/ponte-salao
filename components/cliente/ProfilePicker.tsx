@@ -71,11 +71,21 @@ export function ProfilePicker({ profiles }: { profiles: ClientProfile[] }) {
           title="Nenhum perfil aqui"
           description={EMPTY_TEXT[label]}
           action={
-            label === "invited" ? (
+            label !== "invited" && counts.invited > 0 ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setLabel("invited");
+                  setVisible(PAGE_SIZE);
+                }}
+              >
+                Ver perfis com convite
+              </Button>
+            ) : (
               <ButtonLink href="/restaurante" variant="secondary">
                 Ir ao painel do restaurante
               </ButtonLink>
-            ) : undefined
+            )
           }
         />
       ) : (

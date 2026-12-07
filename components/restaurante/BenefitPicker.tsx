@@ -96,7 +96,7 @@ export function BenefitPicker({
                 <span
                   aria-hidden="true"
                   className={`flex size-6 shrink-0 items-center justify-center rounded-full border ${
-                    checked ? "border-grey-800 bg-grey-800 text-white" : "border-grey-400"
+                    checked ? "border-grey-800 bg-grey-800 text-white" : "border-grey-600"
                   }`}
                 >
                   {checked && <Check size={16} />}

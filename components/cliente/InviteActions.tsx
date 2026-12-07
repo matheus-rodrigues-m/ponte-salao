@@ -33,6 +33,15 @@ export function InviteActions({ customerId, invite, dailyWord }: InviteActionsPr
   const [pending, startTransition] = useTransition();
   const dismissToast = useCallback(() => setToast(null), []);
   const openedRef = useRef(false);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const previousState = useRef(invite.state);
+
+  // Ao salvar ou dispensar, o botão que tinha o foco some: o foco vai pra primeira ação do novo estado.
+  useEffect(() => {
+    if (previousState.current === invite.state) return;
+    previousState.current = invite.state;
+    actionsRef.current?.querySelector<HTMLElement>("button, a")?.focus();
+  }, [invite.state]);
 
   // R13: abrir o convite muda sent → opened. Roda no navegador, ao exibir; o prefetch não conta.
   useEffect(() => {
@@ -64,7 +73,7 @@ export function InviteActions({ customerId, invite, dailyWord }: InviteActionsPr
   const restaurantPage = `${home}/restaurante/${invite.restaurant.id}`;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={actionsRef} className="flex flex-col gap-3">
       {invite.state === "active" && (
         <>
           <Button variant="primary" icon={BookmarkPlus} loading={pending} onClick={save} className="w-full">
@@ -157,7 +166,7 @@ export function InviteActions({ customerId, invite, dailyWord }: InviteActionsPr
         dailyWord={dailyWord}
       />
 
-      <Toast message={toast} onDismiss={dismissToast} />
+      <Toast message={toast} onDismiss={dismissToast} position="aboveNav" />
     </div>
   );
 }

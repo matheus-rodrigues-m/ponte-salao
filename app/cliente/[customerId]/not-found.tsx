@@ -7,6 +7,7 @@ export default function ClientNotFound() {
     <div className="px-5 py-8">
       <EmptyState
         icon={SearchX}
+        headingLevel="h1"
         title="Não achamos esta página"
         description="O perfil ou o convite pode ter saído da demo ao reiniciar. Escolha um perfil de novo."
         action={
