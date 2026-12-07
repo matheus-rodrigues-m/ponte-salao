@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDayMonth, formatKm, formatReais, plural } from "./format";
+import { formatDayMonth, formatKm, formatPercent, formatPoints, formatReais, plural } from "./format";
 
 describe("format", () => {
   it("formata reais como no Brasil", () => {
@@ -20,5 +20,17 @@ describe("format", () => {
   it("concorda o plural", () => {
     expect(plural(1, "cliente", "clientes")).toBe("1 cliente");
     expect(plural(2, "cliente", "clientes")).toBe("2 clientes");
+  });
+
+  it("formata taxa como porcentagem com uma casa", () => {
+    expect(formatPercent(17 / 96)).toBe("17,7%");
+    expect(formatPercent(0)).toBe("0%");
+    expect(formatPercent(0.5)).toBe("50%");
+  });
+
+  it("formata diferença em pontos percentuais com sinal", () => {
+    expect(formatPoints(9.375)).toBe("+9,4 p.p.");
+    expect(formatPoints(-2)).toBe("−2 p.p.");
+    expect(formatPoints(0.01)).toBe("0 p.p.");
   });
 });

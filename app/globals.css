@@ -122,6 +122,26 @@
       transform: scale(1);
     }
   }
+
+  /* Barras do resultado crescem da base (slow) na primeira exibição */
+  --animate-grow-y: grow-y 300ms var(--ease-enter) both;
+  @keyframes grow-y {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+  --animate-grow-x: grow-x 300ms var(--ease-enter) both;
+  @keyframes grow-x {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
 }
 
 /* Hachura do grupo de comparação no ControlSplitBar (DESIGN.md §4.3) */

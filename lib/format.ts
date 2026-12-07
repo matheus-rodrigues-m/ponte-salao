@@ -34,3 +34,16 @@ export function monthName(date: Date): string {
 export function plural(n: number, singular: string, pluralForm: string): string {
   return `${integer.format(n)} ${n === 1 ? singular : pluralForm}`;
 }
+
+/** 0.17708 → "17,7%"; 0 → "0%". Recebe uma fração de 0 a 1. */
+export function formatPercent(fraction: number): string {
+  return `${upToOneDecimal.format(fraction * 100)}%`;
+}
+
+/** 9.375 → "+9,4 p.p."; −2 → "−2 p.p."; 0 → "0 p.p." (pontos percentuais). */
+export function formatPoints(points: number): string {
+  const rounded = Math.round(points * 10) / 10;
+  if (rounded === 0) return "0 p.p.";
+  const sign = rounded > 0 ? "+" : "−";
+  return `${sign}${upToOneDecimal.format(Math.abs(rounded))} p.p.`;
+}

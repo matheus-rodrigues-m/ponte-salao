@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CampaignDetailSkeleton } from "@/components/restaurante/CampaignDetailSkeleton";
+import { CampaignResults, CampaignResultsSkeleton } from "@/components/restaurante/CampaignResults";
 import { CampaignStatusBadge, SimulatedBadge } from "@/components/restaurante/CampaignStatusBadge";
 import { ControlSplitBar } from "@/components/restaurante/ControlSplitBar";
 import { InviteGenerator } from "@/components/restaurante/InviteGenerator";
@@ -10,7 +11,6 @@ import { InvitePreviewList, InvitePreviewSkeleton } from "@/components/restauran
 import { SendInvitesPanel } from "@/components/restaurante/SendInvitesPanel";
 import { BenefitTag } from "@/components/ui/BenefitTag";
 import { ButtonLink } from "@/components/ui/Button";
-import { InfoCallout } from "@/components/ui/InfoCallout";
 import { getCampaign, type CampaignSummary } from "@/lib/data/campaigns";
 import { formatDayMonth, formatReais } from "@/lib/format";
 import { describeFilters } from "@/lib/rules/segment";
@@ -50,6 +50,12 @@ async function CampaignDetail({ params }: { params: Promise<{ id: string }> }) {
         <h1 className="mt-3 text-headline text-grey-800">{campaign.name}</h1>
         <p className="mt-1 text-body-sm text-grey-600">Criada em {formatDayMonth(campaign.created_at)}</p>
       </header>
+
+      {(campaign.status === "sent" || campaign.status === "closed") && campaign.sent_at && (
+        <Suspense fallback={<CampaignResultsSkeleton />}>
+          <CampaignResults campaign={campaign} />
+        </Suspense>
+      )}
 
       <div className="grid items-start gap-6 lg:grid-cols-12">
         <section aria-labelledby="who-title" className="rounded-md bg-white p-5 shadow-sm sm:p-6 lg:col-span-7">
@@ -130,10 +136,6 @@ function NextStep({ campaign }: { campaign: CampaignSummary }) {
       />
     );
   }
-  return (
-    <InfoCallout title="Resultados">
-      A comparação entre quem recebeu o convite e o grupo de comparação aparece aqui.
-      {campaign.is_seed && " Nesta campanha anterior, o resultado é simulado."}
-    </InfoCallout>
-  );
+  // Encerrada: o resultado já aparece no topo da página.
+  return null;
 }
