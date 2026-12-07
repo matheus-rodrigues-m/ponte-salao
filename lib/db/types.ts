@@ -90,6 +90,8 @@ export type CampaignAssignment = {
 export type TemplateValidation = Partial<Record<"v1" | "v2" | "v3" | "v4" | "v5" | "v6", boolean>> & {
   /** Quantas chamadas à IA foram feitas para este modelo. */
   attempts?: number;
+  /** Modelo do Gemini que escreveu o texto (só quando source = ai). */
+  model?: string;
   /** Por que o modelo de reserva foi usado (só quando source = fallback). */
   reason?: string;
 };

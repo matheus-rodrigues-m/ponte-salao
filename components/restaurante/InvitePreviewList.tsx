@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { modelLabel } from "@/lib/ai/models";
 import { getInvitePreview, type InvitePreview, type InvitePreviewItem } from "@/lib/data/invites";
 import { plural } from "@/lib/format";
 
@@ -13,6 +14,12 @@ import { plural } from "@/lib/format";
  */
 
 const SHIFT_LABEL = { almoco: "almoço", jantar: "jantar" } as const;
+
+/** Texto da tela para cada motivo gravado por generateTemplate em validation.reason. */
+const FALLBACK_REASON_TEXT: Record<string, string> = {
+  "IA indisponível": "IA indisponível: usamos o modelo padrão",
+  "Tempo da geração esgotado": "A IA demorou demais: usamos o modelo padrão",
+};
 
 type InvitePreviewListProps = {
   campaignId: string;
@@ -94,7 +101,8 @@ function PreviewCard({
         </div>
         {isAi ? (
           <Badge tone="info" icon={Sparkles}>
-            IA
+            {/* Modelos antigos (e os do seed) não guardam qual modelo escreveu. */}
+            {item.validation.model ? `IA · ${modelLabel(item.validation.model)}` : "IA"}
           </Badge>
         ) : (
           <Badge tone="neutral" icon={FileText}>
@@ -112,9 +120,8 @@ function PreviewCard({
         ) : (
           <>
             <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-            {item.validation.reason === "IA indisponível"
-              ? "IA indisponível: usamos o modelo padrão"
-              : "A IA não passou nas checagens: usamos o modelo padrão"}
+            {FALLBACK_REASON_TEXT[item.validation.reason ?? ""] ??
+              "A IA não respondeu ou não passou nas checagens: usamos o modelo padrão"}
           </>
         )}
       </p>

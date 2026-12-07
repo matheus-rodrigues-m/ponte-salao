@@ -18,6 +18,7 @@ import {
   type CallModel,
   type GeneratedTemplate,
 } from "./generateTemplate";
+import { modelChain, thinkingLevelOf } from "./models";
 import { InviteOutputSchema } from "./validateInvite";
 
 /*
@@ -26,16 +27,21 @@ import { InviteOutputSchema } from "./validateInvite";
  */
 
 /** Incremente a cada mudança relevante no prompt e registre no PROMPTS.md. */
-export const PROMPT_VERSION = "v1";
+export const PROMPT_VERSION = "v2";
 
 /**
- * Flash estável, sobrescrito por GEMINI_MODEL. Em 07/12/2026 o gemini-3.8-flash (o mais novo) passou de 30 s
- * sem responder nos testes, e o gemini-3.6-flash com thinking MINIMAL respondeu em cerca de 2 s.
+ * Modelo principal quando GEMINI_MODEL não está definida. Os modelos de reserva e a ordem
+ * de tentativa ficam em lib/ai/models.ts.
  */
 export const DEFAULT_GEMINI_MODEL = "gemini-3.6-flash";
 
-/** Convite curto não precisa de raciocínio longo. MINIMAL vale no 3.6; o 3.8 recusa esse nível (400). */
-const THINKING_LEVEL = ThinkingLevel.MINIMAL;
+/**
+ * Prazo de uma geração inteira: a rota tem 120 s na Vercel (maxDuration), e sobra margem para gravar.
+ * Grupos que não cabem mais no prazo usam o modelo de reserva.
+ */
+export const GENERATION_BUDGET_MS = 100_000;
+/** Regenerar um grupo roda numa Server Action da página da campanha, que tem 60 s. */
+export const REGENERATE_BUDGET_MS = 50_000;
 
 export const SYSTEM_INSTRUCTION = `Você escreve convites curtos do app iFood, na seção Comer Fora.
 Um restaurante convida clientes de delivery que moram perto para a primeira visita ao salão.
@@ -94,8 +100,8 @@ function getClient(): GoogleGenAI | null {
 }
 
 function geminiCaller(ai: GoogleGenAI, input: PromptInput): CallModel {
-  const model = geminiModel();
-  return async (feedback) => {
+  return async (model, feedback) => {
+    const thinkingLevel = thinkingLevelOf(model);
     const prompt =
       `Entrada:\n${JSON.stringify(input, null, 2)}` +
       (feedback ? `\n\nSua resposta anterior foi recusada. Corrija: ${feedback}` : "");
@@ -107,24 +113,28 @@ function geminiCaller(ai: GoogleGenAI, input: PromptInput): CallModel {
         systemInstruction: SYSTEM_INSTRUCTION,
         responseMimeType: "application/json",
         responseJsonSchema: RESPONSE_JSON_SCHEMA,
-        thinkingConfig: { thinkingLevel: THINKING_LEVEL },
+        ...(thinkingLevel && { thinkingConfig: { thinkingLevel: ThinkingLevel[thinkingLevel] } }),
         abortSignal: AbortSignal.timeout(AI_TIMEOUT_MS),
-        // A única nova tentativa é a nossa (generateTemplate), não a da SDK.
+        // As novas tentativas e a troca de modelo são nossas (generateTemplate), não da SDK.
         httpOptions: { timeout: AI_TIMEOUT_MS, retryOptions: { attempts: 1 } },
       },
     });
 
     const text = response.text ?? "";
     try {
-      return { model, output: JSON.parse(text) };
+      return JSON.parse(text);
     } catch {
-      return { model, output: text }; // reprova em V1 e vai para o log como veio
+      return text; // reprova em V1 e vai para o log como veio
     }
   };
 }
 
 /** Gera, registra em ai_logs e grava o modelo e os convites de um grupo. */
-async function generateGroup(campaign: GenerationCampaign, group: ProfileGroup): Promise<GeneratedTemplate> {
+async function generateGroup(
+  campaign: GenerationCampaign,
+  group: ProfileGroup,
+  deadline: number,
+): Promise<GeneratedTemplate> {
   const input = buildPromptInput(campaign, group);
   const ai = getClient();
 
@@ -136,6 +146,8 @@ async function generateGroup(campaign: GenerationCampaign, group: ProfileGroup):
       longestNickname: longestNickname(group),
     },
     callModel: ai ? geminiCaller(ai, input) : null,
+    models: modelChain(geminiModel()),
+    deadline,
   });
 
   const attempts = ai
@@ -174,9 +186,10 @@ export async function generateCampaignInvites(
   if (groups.length === 0) throw new Error("A campanha não tem clientes no grupo convidado.");
 
   onEvent({ type: "start", total: groups.length });
+  const deadline = Date.now() + GENERATION_BUDGET_MS;
   let done = 0;
   const results = await mapWithConcurrency(groups, MAX_PARALLEL_CALLS, async (group) => {
-    const generated = await generateGroup(campaign, group);
+    const generated = await generateGroup(campaign, group, deadline);
     done++;
     onEvent({ type: "group", done, total: groups.length, source: generated.source });
     return generated.source;
@@ -196,5 +209,5 @@ export async function regenerateGroup(campaignId: string, groupKey: string): Pro
   const group = groupTestCustomers(await listTestProfiles(campaignId)).find((g) => g.key === groupKey);
   if (!group) throw new Error("Grupo não encontrado nesta campanha.");
 
-  return (await generateGroup(campaign, group)).source;
+  return (await generateGroup(campaign, group, Date.now() + REGENERATE_BUDGET_MS)).source;
 }

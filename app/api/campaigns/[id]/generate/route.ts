@@ -9,7 +9,7 @@ import { transitionCampaignStatus } from "@/lib/data/invites";
  * e não conseguem informar progresso enquanto trabalham.
  */
 
-// Pior caso: 3 levas de 4 grupos × 2 tentativas de 15 s.
+// A geração para de chamar a IA depois de GENERATION_BUDGET_MS (100 s); o resto é margem para gravar.
 export const maxDuration = 120;
 
 export type GenerateStreamEvent =

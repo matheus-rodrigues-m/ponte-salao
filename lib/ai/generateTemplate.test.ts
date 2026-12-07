@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  classifyFailure,
   fallbackTemplate,
   generateTemplate,
   mapWithConcurrency,
   MAX_PARALLEL_CALLS,
+  retryAfterMs,
   type CallModel,
 } from "./generateTemplate";
+import { modelChain, modelLabel, thinkingLevelOf } from "./models";
 import { validateInvite, type ValidationContext } from "./validateInvite";
 
 const CTX: ValidationContext = {
@@ -22,68 +25,175 @@ const GOOD = {
 };
 const BAD = { ...GOOD, texto: "{apelido}, vimos que você ama a Lasanha à bolonhesa da Cantina Nonna Lia: {beneficio}." };
 
-function sequence(...outputs: (object | Error)[]): CallModel & { calls: (string | null)[] } {
-  const calls: (string | null)[] = [];
-  const fn = vi.fn(async (feedback: string | null) => {
-    calls.push(feedback);
-    const next = outputs[calls.length - 1];
+const MODELS = ["modelo-a", "modelo-b", "modelo-c"];
+
+/** Erro no formato da SDK do Gemini: `status` numérico e o corpo JSON na mensagem. */
+function apiError(status: number, retryDelay?: string): Error {
+  const details = retryDelay ? `,"details":[{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"${retryDelay}"}]` : "";
+  return Object.assign(new Error(`{"error":{"code":${status}${details}}}`), { status });
+}
+
+type Step = object | Error;
+
+/** IA falsa: devolve (ou lança) o próximo passo e anota cada chamada (modelo e motivo enviado). */
+function sequence(...steps: Step[]): CallModel & { calls: { model: string; feedback: string | null }[] } {
+  const calls: { model: string; feedback: string | null }[] = [];
+  const fn = vi.fn(async (model: string, feedback: string | null) => {
+    calls.push({ model, feedback });
+    const next = steps[calls.length - 1];
     if (next instanceof Error) throw next;
-    return { model: "gemini-teste", output: next };
+    return next;
   });
   return Object.assign(fn, { calls });
 }
 
+const noSleep = vi.fn(async () => {});
+
+function run(callModel: CallModel | null, extra: Partial<Parameters<typeof generateTemplate>[0]> = {}) {
+  return generateTemplate({ ctx: CTX, callModel, models: MODELS, sleep: noSleep, ...extra });
+}
+
 describe("generateTemplate", () => {
-  it("usa o texto da IA quando a primeira tentativa passa", async () => {
+  it("usa o texto do primeiro modelo quando ele passa e grava qual modelo escreveu", async () => {
     const call = sequence(GOOD);
-    const result = await generateTemplate({ ctx: CTX, callModel: call });
+    const result = await run(call);
     expect(result.source).toBe("ai");
     expect(result.title).toBe(GOOD.titulo);
     expect(result.bodyTemplate).toBe(GOOD.texto);
-    expect(result.attempts).toHaveLength(1);
-    expect(result.attempts[0]).toMatchObject({ model: "gemini-teste", ok: true, error: null });
-    expect(result.validation).toMatchObject({ v1: true, v6: true, attempts: 1 });
+    expect(result.attempts).toEqual([expect.objectContaining({ model: "modelo-a", ok: true, error: null })]);
+    expect(result.validation).toMatchObject({ v1: true, v6: true, attempts: 1, model: "modelo-a" });
   });
 
-  it("tenta de novo uma vez, mandando o motivo da reprovação", async () => {
+  it("passa ao próximo modelo com 429, 5xx e tempo esgotado", async () => {
+    const call = sequence(apiError(429), apiError(503), GOOD);
+    const result = await run(call);
+    expect(call.calls.map((c) => c.model)).toEqual(["modelo-a", "modelo-b", "modelo-c"]);
+    expect(result.validation.model).toBe("modelo-c");
+
+    let n = 0;
+    const slowThenGood: CallModel = async () => (n++ === 0 ? new Promise(() => {}) : GOOD);
+    const afterTimeout = await run(slowThenGood, { timeoutMs: 5 });
+    expect(afterTimeout.attempts.map((a) => a.model)).toEqual(["modelo-a", "modelo-b"]);
+    expect(afterTimeout.attempts[0].error).toMatch(/Tempo limite/);
+    expect(afterTimeout.validation.model).toBe("modelo-b");
+  });
+
+  it("texto reprovado: uma nova tentativa no mesmo modelo, com o motivo", async () => {
     const call = sequence(BAD, GOOD);
-    const result = await generateTemplate({ ctx: CTX, callModel: call });
+    const result = await run(call);
     expect(result.source).toBe("ai");
-    expect(result.attempts.map((a) => a.ok)).toEqual([false, true]);
-    expect(call.calls[0]).toBeNull();
-    expect(call.calls[1]).toMatch(/^V5/);
+    expect(call.calls).toEqual([
+      { model: "modelo-a", feedback: null },
+      { model: "modelo-a", feedback: expect.stringMatching(/^V5/) },
+    ]);
   });
 
-  it("usa o modelo de reserva depois de duas reprovações", async () => {
+  it("duas reprovações: modelo de reserva, sem chamar os outros modelos", async () => {
     const call = sequence(BAD, BAD, GOOD);
-    const result = await generateTemplate({ ctx: CTX, callModel: call });
+    const result = await run(call);
     expect(call.calls).toHaveLength(2);
     expect(result.source).toBe("fallback");
     expect(result.title).toBe("Que tal conhecer o salão?");
-    expect(result.attempts).toHaveLength(2);
-    expect(result.validation.reason).toBeDefined();
+    expect(result.validation.reason).toBe("A IA falhou ou foi reprovada nas checagens");
   });
 
-  it("usa o modelo de reserva quando a API falha", async () => {
-    const call = sequence(new Error("503"), new Error("503"));
-    const result = await generateTemplate({ ctx: CTX, callModel: call });
-    expect(result.source).toBe("fallback");
-    expect(result.attempts.map((a) => a.error)).toEqual(["503", "503"]);
+  it("todos os modelos com 429: espera o retry-after e tenta uma vez o primeiro que pediu espera", async () => {
+    const sleep = vi.fn(async () => {});
+    const call = sequence(apiError(503), apiError(429, "7s"), apiError(429, "2s"), GOOD);
+    const result = await run(call, { sleep });
+    expect(sleep).toHaveBeenCalledWith(7000);
+    expect(call.calls.map((c) => c.model)).toEqual(["modelo-a", "modelo-b", "modelo-c", "modelo-b"]);
+    expect(result.validation.model).toBe("modelo-b");
   });
 
-  it("usa o modelo de reserva quando o tempo limite estoura", async () => {
-    const neverAnswers: CallModel = () => new Promise(() => {});
-    const result = await generateTemplate({ ctx: CTX, callModel: neverAnswers, timeoutMs: 5 });
+  it("a nova tentativa depois do 429 é a única: se falhar, vai ao modelo de reserva", async () => {
+    const call = sequence(apiError(429), apiError(429), apiError(429), apiError(429), GOOD);
+    const result = await run(call);
+    expect(call.calls).toHaveLength(4);
     expect(result.source).toBe("fallback");
-    expect(result.attempts).toHaveLength(2);
-    expect(result.attempts[0].error).toMatch(/Tempo limite/);
+  });
+
+  it("sem 429 (só 5xx), não há nova tentativa", async () => {
+    const call = sequence(apiError(500), apiError(502), apiError(503), GOOD);
+    const result = await run(call);
+    expect(call.calls).toHaveLength(3);
+    expect(result.source).toBe("fallback");
+  });
+
+  it("retry-after acima do limite: não espera, vai ao modelo de reserva", async () => {
+    const sleep = vi.fn(async () => {});
+    const call = sequence(apiError(429, "60s"), apiError(503), apiError(503), GOOD);
+    const result = await run(call, { sleep });
+    expect(sleep).not.toHaveBeenCalled();
+    expect(call.calls).toHaveLength(3);
+    expect(result.source).toBe("fallback");
+  });
+
+  it("outro erro (ex.: 400) encerra a IA no grupo, sem tentar os outros modelos", async () => {
+    const call = sequence(apiError(400), GOOD);
+    const result = await run(call);
+    expect(call.calls).toHaveLength(1);
+    expect(result.source).toBe("fallback");
+  });
+
+  it("não começa chamada que não cabe no prazo da geração", async () => {
+    let clock = 0;
+    const call = sequence(apiError(503), GOOD);
+    const outOfTime = await run(call, {
+      now: () => clock,
+      deadline: 20_000,
+      timeoutMs: 15_000,
+      callModel: async (model, feedback) => {
+        clock += 10_000; // cada chamada gasta 10 s
+        return call(model, feedback);
+      },
+    });
+    expect(call.calls).toHaveLength(1);
+    expect(outOfTime.source).toBe("fallback");
+    expect(outOfTime.validation.reason).toBe("Tempo da geração esgotado");
   });
 
   it("vai direto ao modelo de reserva sem IA disponível", async () => {
-    const result = await generateTemplate({ ctx: CTX, callModel: null });
+    const result = await run(null);
     expect(result.source).toBe("fallback");
     expect(result.attempts).toEqual([]);
     expect(result.validation.reason).toBe("IA indisponível");
+  });
+});
+
+describe("classifyFailure e retryAfterMs", () => {
+  it("lê o retryDelay do corpo do 429", () => {
+    expect(retryAfterMs(apiError(429, "17s"))).toBe(17_000);
+    expect(retryAfterMs(apiError(429, "0.5s"))).toBe(500);
+    expect(retryAfterMs(apiError(429))).toBeNull();
+  });
+
+  it("lê o cabeçalho Retry-After, se existir", () => {
+    const err = Object.assign(new Error("429"), { status: 429, headers: new Headers({ "retry-after": "3" }) });
+    expect(retryAfterMs(err)).toBe(3000);
+  });
+
+  it("429, 5xx e tempo esgotado passam ao próximo modelo; o resto para", () => {
+    expect(classifyFailure(apiError(429, "4s"))).toEqual({ kind: "next", status: 429, retryAfterMs: 4000 });
+    expect(classifyFailure(apiError(504))).toMatchObject({ kind: "next", status: 504 });
+    expect(classifyFailure(Object.assign(new Error("x"), { name: "TimeoutError" }))).toMatchObject({ kind: "next" });
+    expect(classifyFailure(apiError(400))).toEqual({ kind: "stop" });
+    expect(classifyFailure(new Error("rede"))).toEqual({ kind: "stop" });
+  });
+});
+
+describe("modelos", () => {
+  it("põe o principal primeiro e não repete modelo", () => {
+    expect(modelChain("gemini-3.5-flash-lite")).toEqual(["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash"]);
+    expect(modelChain("gemini-3.6-flash")).toEqual(["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"]);
+    expect(modelChain("outro")).toHaveLength(4);
+  });
+
+  it("dá nome curto e nível de raciocínio por modelo", () => {
+    expect(modelLabel("gemini-3.5-flash-lite")).toBe("Flash Lite");
+    expect(modelLabel("outro")).toBe("outro");
+    expect(thinkingLevelOf("gemini-3.8-flash")).toBe("LOW");
+    expect(thinkingLevelOf("outro")).toBeUndefined();
   });
 });
 
