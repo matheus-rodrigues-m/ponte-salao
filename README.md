@@ -17,7 +17,7 @@ Protótipo para o case **AI Builder · iFood Comer Fora**
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-183_testes-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest_183_testes-6E9F18?style=flat-square&logo=vitest&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 <sub>Protótipo · dados fictícios · sem login · nada se integra a sistemas reais do iFood</sub>
@@ -64,7 +64,8 @@ flowchart TB
         direction LR
         D["<b>4. Dono revisa</b><br/>a amostra e<br/>aprova o envio"] --> E["<b>5. Cliente</b><br/>salva o benefício<br/>e faz check-in"] --> F["<b>6. Resultado</b><br/>visitas a mais<br/>por causa do convite"]
     end
-    C --> D
+    %% Ligar os grupos (e não C → D) mantém cada linha na horizontal.
+    R1 --> R2
 
     classDef step fill:none,stroke:#9E9E9E,stroke-width:1.5px
     classDef ai fill:none,stroke:#EA1D2C,stroke-width:2.5px
