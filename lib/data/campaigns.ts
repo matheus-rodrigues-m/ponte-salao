@@ -2,6 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import type { AssignmentGroup, Campaign } from "@/lib/db/types";
 import { getSupabase } from "@/lib/supabase/server";
+import { isUuid } from "./client";
 
 /** Campanha com o tamanho dos grupos gravados no sorteio. */
 export type CampaignSummary = Campaign & {
@@ -18,8 +19,6 @@ type CampaignRow = Omit<CampaignSummary, "testCount" | "controlCount" | "control
   control_ratio: number | string;
   random_seed: number | string;
 };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function countGroup(campaignId: string, group: AssignmentGroup): Promise<number> {
   const { count, error } = await getSupabase()
@@ -59,7 +58,7 @@ export async function listCampaigns(): Promise<CampaignSummary[]> {
 /** Uma campanha pelo id. `null` se não existir (ou se o id não for um UUID). */
 export async function getCampaign(id: string): Promise<CampaignSummary | null> {
   await connection();
-  if (!UUID.test(id)) return null;
+  if (!isUuid(id)) return null;
 
   const { data, error } = await getSupabase()
     .from("campaigns")

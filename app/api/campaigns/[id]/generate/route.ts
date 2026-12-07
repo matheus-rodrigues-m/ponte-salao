@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { generateCampaignInvites, type GenerationEvent } from "@/lib/ai/invites";
+import { isUuid } from "@/lib/data/client";
 import { transitionCampaignStatus } from "@/lib/data/invites";
 
 /*
@@ -16,15 +17,13 @@ export type GenerateStreamEvent =
   | { type: "done"; ai: number; fallback: number }
   | { type: "error"; message: string };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 function jsonError(status: number, message: string) {
   return Response.json({ type: "error", message } satisfies GenerateStreamEvent, { status });
 }
 
 export async function POST(_req: Request, ctx: RouteContext<"/api/campaigns/[id]/generate">) {
   const { id } = await ctx.params;
-  if (!UUID.test(id)) return jsonError(404, "Campanha não encontrada.");
+  if (!isUuid(id)) return jsonError(404, "Campanha não encontrada.");
 
   // "generating" também é aceito: permite retomar uma geração interrompida (página recarregada no meio).
   let claimed: boolean;

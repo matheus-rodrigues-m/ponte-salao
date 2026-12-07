@@ -189,6 +189,7 @@ export function NewCampaignForm({ candidates, activeCustomerIds, menu }: NewCamp
           {blocked && (
             <p id="blocked-reason" className="text-body-sm text-grey-800">
               {BLOCKED_REASON} Aumente a distância ou diminua os pedidos por mês.
+              {excludedActive.length > 0 && " Ou reinicie a demo na visão geral."}
             </p>
           )}
         </div>

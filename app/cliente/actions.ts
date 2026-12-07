@@ -13,14 +13,13 @@ import {
 } from "@/lib/rules/customerView";
 import { isDailyWordCorrect } from "@/lib/rules/dailyWord";
 import { getSupabase } from "@/lib/supabase/server";
+import type { ActionResult } from "@/app/restaurante/actions";
 
 /*
  * Server Actions do app do cliente (SPEC.md R13–R18). Não há login na demo: o cliente
  * vem da URL. Por isso toda ação confere que o convite é desse cliente e está visível (R12),
  * e as transições de status são compare-and-set (só mudam a partir do status esperado).
  */
-
-export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
 const Ids = z.object({ customerId: z.uuid(), inviteId: z.uuid() });
 
