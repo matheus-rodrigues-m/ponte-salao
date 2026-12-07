@@ -8,7 +8,7 @@ Protótipo para o case **AI Builder · iFood Comer Fora**
 
 <br>
 
-[![Abrir a demo](https://img.shields.io/badge/▶_Abrir_a_demo-ponte--salao.vercel.app-EA1D2C?style=for-the-badge)](https://ponte-salao.vercel.app/)
+[![Abrir a demo](https://img.shields.io/badge/Abrir_a_demo-ponte--salao.vercel.app-EA1D2C?style=for-the-badge)](https://ponte-salao.vercel.app/)
 
 <br>
 
@@ -17,7 +17,7 @@ Protótipo para o case **AI Builder · iFood Comer Fora**
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
-![Vitest](https://img.shields.io/badge/183_testes-Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-183_testes-6E9F18?style=flat-square&logo=vitest&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 <sub>Protótipo · dados fictícios · sem login · nada se integra a sistemas reais do iFood</sub>
@@ -55,17 +55,28 @@ E, quando dá um benefício, não sabe responder à pergunta que importa:
 Uma ponte do delivery para o salão, com a medição embutida desde o primeiro clique.
 
 ```mermaid
-flowchart LR
-    A["👥 Segmento<br/><sub>perto, pede sempre,<br/>nunca foi ao salão</sub>"] --> B["🎲 Sorteio 80/20<br/><sub>20% viram grupo<br/>de comparação</sub>"]
-    B --> C["✍️ IA escreve<br/>os convites<br/><sub>um por grupo de perfil</sub>"]
-    C --> D["✅ Dono revisa<br/>e aprova"]
-    D --> E["📱 Cliente salva<br/>e faz check-in"]
-    E --> F["📊 Visitas a mais<br/>por causa do convite"]
+flowchart TB
+    subgraph R1[" "]
+        direction LR
+        A["<b>1. Segmento</b><br/>moram perto, pedem sempre<br/>e nunca foram ao salão"] --> B["<b>2. Sorteio 80/20</b><br/>20% viram o grupo<br/>de comparação"] --> C["<b>3. IA escreve</b><br/>um convite por<br/>grupo de perfil"]
+    end
+    subgraph R2[" "]
+        direction LR
+        D["<b>4. Dono revisa</b><br/>a amostra e<br/>aprova o envio"] --> E["<b>5. Cliente</b><br/>salva o benefício<br/>e faz check-in"] --> F["<b>6. Resultado</b><br/>visitas a mais<br/>por causa do convite"]
+    end
+    C --> D
 
-    style A fill:#FFF4DC,stroke:#8A6100,color:#3E3E3E
-    style C fill:#FDECEC,stroke:#EA1D2C,color:#3E3E3E
-    style F fill:#E8F5EC,stroke:#1F7A3A,color:#3E3E3E
+    classDef step fill:none,stroke:#9E9E9E,stroke-width:1.5px
+    classDef ai fill:none,stroke:#EA1D2C,stroke-width:2.5px
+    classDef result fill:none,stroke:#1F7A3A,stroke-width:2.5px
+    classDef row fill:none,stroke:none
+    class A,B,D,E step
+    class C ai
+    class F result
+    class R1,R2 row
 ```
+
+<sub>Em vermelho, o único passo feito pela IA. Em verde, o que o dono leva para casa.</sub>
 
 | | Para o **dono do restaurante** | Para o **cliente** |
 |---|---|---|
@@ -81,11 +92,11 @@ Abra **[ponte-salao.vercel.app](https://ponte-salao.vercel.app/)** em qualquer n
 
 | # | Papel | Passo | O que observar |
 |:-:|---|---|---|
-| **1** | 🧑‍🍳 Restaurante | **Criar a campanha** | O contador muda a cada filtro. Abaixo de 50 clientes, o botão trava e explica por quê |
-| **2** | 🧑‍🍳 Restaurante | **Gerar os convites com IA** | Progresso grupo a grupo. Cada exemplo mostra quem escreveu: **IA · Flash Lite**, outro modelo ou **Modelo** (texto padrão) |
-| **3** | 🧑‍🍳 Restaurante | **Aprovar e enviar** | Confirmação antes de enviar. O grupo de comparação não recebe nada |
-| **4** | 🙋 Cliente | **Virar cliente e fazer check-in** | Escolha um perfil **"Tem convite"**, salve o benefício e use a palavra do dia. O perfil passa a mostrar **1 visita** |
-| **5** | 🧑‍🍳 Restaurante | **Ver o resultado** | Convidados contra comparação, visitas a mais, funil e custo por visita |
+| **1** | Restaurante | **Criar a campanha** | O contador muda a cada filtro. Abaixo de 50 clientes, o botão trava e explica por quê |
+| **2** | Restaurante | **Gerar os convites com IA** | Progresso grupo a grupo. Cada exemplo mostra quem escreveu: **IA · Flash Lite**, outro modelo ou **Modelo** (texto padrão) |
+| **3** | Restaurante | **Aprovar e enviar** | Confirmação antes de enviar. O grupo de comparação não recebe nada |
+| **4** | Cliente | **Virar cliente e fazer check-in** | Escolha um perfil **"Tem convite"**, salve o benefício e use a palavra do dia. O perfil passa a mostrar **1 visita** |
+| **5** | Restaurante | **Ver o resultado** | Convidados contra comparação, visitas a mais, funil e custo por visita |
 
 > [!TIP]
 > Quer começar do zero? **"Reiniciar demo"**, na visão geral do restaurante, apaga o que foi criado na demo e mantém os dados iniciais.
@@ -129,17 +140,19 @@ flowchart TD
     M1 -- "429 · 5xx · 15 s" --> M2["gemini-3.8-flash"]
     M2 -- "429 · 5xx · 15 s" --> M3["gemini-3.6-flash"]
     M1 & M2 & M3 -- resposta --> V{"V1–V6"}
-    V -- passou --> OK(["✅ Texto da IA"])
+    V -- passou --> OK(["Texto da IA"])
     V -- "reprovou" --> R["1 nova tentativa<br/>no mesmo modelo,<br/>com o motivo"]
     R -- passou --> OK
-    R -- reprovou --> FB(["📄 Modelo padrão"])
+    R -- reprovou --> FB(["Modelo padrão"])
     M3 -- "todos falharam" --> W{"algum 429<br/>pediu ≤ 10 s?"}
     W -- sim --> RA["espera o retry-after<br/>e tenta de novo"]
     W -- não --> FB
     RA --> V
 
-    style OK fill:#E8F5EC,stroke:#1F7A3A,color:#3E3E3E
-    style FB fill:#F5F5F5,stroke:#717171,color:#3E3E3E
+    classDef good fill:none,stroke:#1F7A3A,stroke-width:2.5px
+    classDef neutral fill:none,stroke:#9E9E9E,stroke-width:1.5px
+    class OK good
+    class S,M1,M2,M3,V,R,W,RA,FB neutral
 ```
 
 - **Uma nova tentativa por grupo**, no máximo, e até **3 grupos em paralelo**.
@@ -162,8 +175,8 @@ $$
 
 | | Clientes | 1ª visita em 30 dias | Taxa |
 |---|:-:|:-:|:-:|
-| 📨 Convidados | 96 | 17 | **17,7%** |
-| 🎲 Comparação | 24 | 2 | **8,3%** |
+| Convidados | 96 | 17 | **17,7%** |
+| Comparação | 24 | 2 | **8,3%** |
 | **Diferença** | | | **+9,4 p.p.** |
 
 **→ 9 visitas a mais por causa do convite.** O painel também mostra o funil (enviados → abertos → salvos → usados), o custo por visita a mais e a força do sinal (teste z de duas proporções), em linguagem simples.
@@ -302,11 +315,11 @@ O protótipo foi construído com o **Claude Code**, em fases curtas e verificáv
 
 Fora do escopo do protótipo, mas no caminho natural do produto:
 
-- 📲 Envio real do convite por push, e-mail ou WhatsApp
-- 🔐 Login de verdade e várias lojas por dono
-- 🪑 Reserva de mesa a partir do convite
-- 🔗 Integração com o Portal do Parceiro e o CRM do iFood
-- 📈 Leitura automática do resultado depois de 30 dias
+- Envio real do convite por push, e-mail ou WhatsApp
+- Login de verdade e várias lojas por dono
+- Reserva de mesa a partir do convite
+- Integração com o Portal do Parceiro e o CRM do iFood
+- Leitura automática do resultado depois de 30 dias
 
 <br>
 
