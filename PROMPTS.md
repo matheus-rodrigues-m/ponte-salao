@@ -188,3 +188,12 @@ Atualize a cada mudança relevante no prompt de IA do produto ou no jeito de con
 | 06/12 | Descoberta | — | Prompt mestre de descoberta com hierarquia de fontes, fato contra hipótese e matriz ponderada | Comparar 6 propostas antes de escolher |
 | 06/12 | Documentação | — | CLAUDE.md, SPEC.md, DESIGN.md, PROMPTS.md e a skill comer-fora-ui | Dar regras fixas ao Claude Code e construir em fases verificáveis |
 | 07/12 | Convite (Gemini) | v1 | Primeira versão (`lib/ai/invites.ts`, modelo `gemini-3.6-flash`, thinking `MINIMAL`; o 3.8 não respondeu em 30 s nos testes). Instrução de sistema com o tom do app e as regras V2–V5 escritas para o modelo. Entrada só com restaurante, prato favorito, turno, rótulo do benefício e validade, sem nenhum dado de cliente. Saída em JSON com schema gerado do mesmo Zod que valida a resposta. Um modelo por grupo (prato × turno), até 4 chamadas em paralelo e tempo limite de 15 s. Se o código reprovar a resposta, a nova tentativa leva o motivo ("V3: o texto precisa citar…"). Se falhar de novo, entra o modelo de reserva. O texto de reserva passou a usar "o sabor de {prato}" para evitar erro de gênero ("o lasanha") | A IA só escreve texto; o código decide se o texto vale. Mandar o motivo da reprovação aumenta a chance de acerto na segunda tentativa sem gastar uma terceira chamada |
+
+### Resumo para o slide do processo
+
+- **Descoberta antes de código:** um prompt de descoberta comparou 6 propostas numa matriz ponderada, separando fato de hipótese.
+- **Regras fixas para o Claude Code:** `CLAUDE.md` (regras), `SPEC.md` (comportamento, R1–R20), `DESIGN.md` (aparência) e a skill `comer-fora-ui` (processo de tela). Em conflito, o SPEC decide o comportamento e o DESIGN, a aparência.
+- **8 fases com marco testável:** cada fase começa em plan mode, com aprovação humana antes do código, e termina com build, lint e testes verdes e commit. `/clear` entre fases.
+- **IA com controle (prompt v1, Gemini Flash):** a IA só escreve o texto; o código valida (V1–V6). Se reprovar, a nova tentativa leva o motivo da reprovação; se falhar de novo, entra um modelo de reserva. Toda chamada fica em `ai_logs`, com a versão do prompt.
+- **Privacidade por construção:** nenhum dado de cliente vai para o modelo, só restaurante, prato favorito, turno, benefício e validade. O apelido entra depois, pelo código.
+- **Resultado:** 166 testes unitários nas regras puras (segmento, sorteio, métricas, validação do texto) e um link público sem login.
