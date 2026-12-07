@@ -184,11 +184,11 @@ Estados obrigatórios para todo componente interativo: default, hover, focus-vis
 | `Input` / `Select` | Entrada de dados | Altura 48, raio 12, borda `grey-200`, foco com anel de 2px `grey-800` e offset 2px, erro com borda e texto `red-deep` mais ícone |
 | `Chip` (filtro) | Filtrar e ordenar | Pill, altura 40, borda `grey-200`, texto `text-label`. Selecionado: fundo `grey-800`, texto branco |
 | `BenefitTag` | Mostrar o benefício | Pill, fundo `success-50`, texto `success-700` 14/600, ícone 16px à esquerda. Textos padrão: "Leve 2, pague 1", "Ganhe cortesia", "R$ 10 no local", "10% de cashback" |
-| `Badge` | Novidade e status curto | "Novo": pill `brand-red`, texto branco 12/700. Status: fundo claro semântico mais texto escuro do mesmo tom |
+| `Badge` | Novidade e status curto | "Novo": pill `brand-red`, texto branco 12/700. Status: fundo claro semântico mais texto escuro do mesmo tom (`neutral`, `info`, `warning`; verde fica reservado ao `BenefitTag`) |
 | `Toast` | Retorno rápido | Fundo `grey-800`, texto branco, 4 segundos, `aria-live="polite"` |
 | `Sheet` / `Modal` | Ações focadas | Bottom sheet no mobile (raio 24 no topo), dialog centralizado no desktop. Foco preso dentro, Esc fecha |
 | `Skeleton` | Carregamento | Blocos `grey-100` com pulso suave |
-| `EmptyState` | Sem dados | Caixa com borda `grey-200`, raio 24, texto `grey-600` centralizado e ação sugerida (padrão do app: "Ao fazer check-in, suas visitas serão registradas aqui") |
+| `EmptyState` | Sem dados | Caixa com borda `grey-200`, raio 24, texto `grey-600` centralizado e ação sugerida (padrão do app: "Ao fazer check-in, suas visitas serão registradas aqui"). Variante `tone="error"`: ícone `red-deep`, `role="alert"` e ação de recuperação ("Tentar de novo"), usada nos estados de erro |
 | `BrandLogo` | Logotipo e símbolo do iFood | Props `variant` (`logo`, `symbol`) e `tone` (`red`, `white`, `current`), altura mínima de 28px, área de respiro embutida, `alt="iFood"`. Usa só os arquivos de `public/brand/` (Seção 1.1) |
 | `PrototypeRibbon` | Honestidade da demo | Faixa fixa no topo, fundo `grey-800`, texto branco 12/500: "Protótipo · dados fictícios". Traz o seletor **Restaurante \| Cliente**. **Obrigatória em todas as telas** |
 | `DemoGuide` | Guiar o avaliador | Card recolhível com os passos da demo (1, 2, 3) e um link direto para cada etapa |
