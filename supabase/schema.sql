@@ -205,3 +205,91 @@ alter table public.invite_templates enable row level security;
 alter table public.invites enable row level security;
 alter table public.visits enable row level security;
 alter table public.ai_logs enable row level security;
+
+-- ---------------------------------------------------------------------------
+-- Operações atômicas chamadas pelo servidor via .rpc() (Fase 2)
+-- O supabase-js não abre transação; cada função abaixo roda numa só.
+-- ---------------------------------------------------------------------------
+
+-- R4 + R5: grava a campanha e o sorteio (atribuições) de uma vez só.
+-- Recusa se algum cliente já estiver numa campanha não encerrada.
+create or replace function public.create_campaign_with_assignments(
+  p_campaign jsonb,
+  p_assignments jsonb
+)
+returns uuid
+language plpgsql
+set search_path = public
+as $$
+declare
+  v_id uuid;
+  v_conflicts integer;
+begin
+  if jsonb_array_length(p_assignments) = 0 then
+    raise exception 'empty_segment';
+  end if;
+
+  -- Duas criações ao mesmo tempo não podem pegar os mesmos clientes.
+  perform pg_advisory_xact_lock(hashtext('create_campaign_with_assignments'));
+
+  select count(*) into v_conflicts
+  from jsonb_array_elements(p_assignments) a
+  join public.campaign_assignments ca on ca.customer_id = (a ->> 'customer_id')::uuid
+  join public.campaigns c on c.id = ca.campaign_id
+  where c.status <> 'closed';
+
+  if v_conflicts > 0 then
+    raise exception 'customers_in_active_campaign: %', v_conflicts;
+  end if;
+
+  insert into public.campaigns (
+    restaurant_id, name, status, filters, benefit_type, benefit_detail, benefit_label,
+    cost_per_redemption_cents, valid_days, control_ratio, random_seed, is_seed
+  )
+  values (
+    (p_campaign ->> 'restaurant_id')::uuid,
+    p_campaign ->> 'name',
+    'draft',
+    p_campaign -> 'filters',
+    p_campaign ->> 'benefit_type',
+    p_campaign -> 'benefit_detail',
+    p_campaign ->> 'benefit_label',
+    (p_campaign ->> 'cost_per_redemption_cents')::integer,
+    (p_campaign ->> 'valid_days')::integer,
+    (p_campaign ->> 'control_ratio')::numeric,
+    (p_campaign ->> 'random_seed')::bigint,
+    false
+  )
+  returning id into v_id;
+
+  insert into public.campaign_assignments (campaign_id, customer_id, "group")
+  select v_id, (a ->> 'customer_id')::uuid, a ->> 'group'
+  from jsonb_array_elements(p_assignments) a;
+
+  return v_id;
+end;
+$$;
+
+-- R19: volta ao estado do seed. Apaga o que a demo ao vivo criou e mantém o seed.
+create or replace function public.reset_demo()
+returns void
+language plpgsql
+set search_path = public
+as $$
+begin
+  delete from public.visits where not is_simulated;
+  -- Atribuições, modelos, convites e logs dessas campanhas saem em cascata.
+  delete from public.campaigns where not is_seed;
+  delete from public.ai_logs where campaign_id is null;
+
+  update public.customers c
+  set has_visited_salon = exists (select 1 from public.visits v where v.customer_id = c.id)
+  where c.has_visited_salon is distinct from exists (select 1 from public.visits v where v.customer_id = c.id);
+end;
+$$;
+
+-- Só o servidor (service_role) pode chamar essas funções.
+revoke execute on function public.create_campaign_with_assignments(jsonb, jsonb) from public, anon, authenticated;
+revoke execute on function public.reset_demo() from public, anon, authenticated;
+grant execute on function public.create_campaign_with_assignments(jsonb, jsonb) to service_role;
+grant execute on function public.reset_demo() to service_role;

@@ -182,11 +182,13 @@ Estados obrigatórios para todo componente interativo: default, hover, focus-vis
 |---|---|---|
 | `Button` | Ações | **primary**: `brand-red` pill, texto branco 16/700, altura 48, hover/pressed `red-dark`. **secondary**: branco, borda `grey-200`, texto `grey-800`. **dark**: `black` pill, texto branco (como "Reservar"). **ghost**: texto `red-deep`. **destructive**: borda e texto `red-deep`. Ícone opcional à esquerda (Lucide 20px). Um único primário por tela |
 | `Input` / `Select` | Entrada de dados | Altura 48, raio 12, borda `grey-200`, foco com anel de 2px `grey-800` e offset 2px, erro com borda e texto `red-deep` mais ícone |
-| `Chip` (filtro) | Filtrar e ordenar | Pill, altura 40, borda `grey-200`, texto `text-label`. Selecionado: fundo `grey-800`, texto branco |
+| `Chip` (filtro) | Filtrar e ordenar | Pill, altura 40, borda `grey-200`, texto `text-label`. Selecionado: fundo `grey-800`, texto branco. Implementado como `ChipGroup` (`components/ui/ChipGroup.tsx`): rádios nativos dentro de `fieldset` com legenda, altura mínima de 44 para o alvo de toque |
+| `RangeField` (novo) | Escolher um número num intervalo | `input type="range"` nativo com `accent-brand-red`, rótulo `text-label` e valor formatado (`output`) visíveis, mínimo e máximo em `text-caption grey-600`, altura de toque 44, `aria-valuetext` com o valor formatado ("3 km") |
+| `InlineError` (novo) | Erro curto junto do campo ou da ação | Texto `red-deep` `text-body-sm` com ícone de alerta 16px, `role="alert"`. Nunca só cor |
 | `BenefitTag` | Mostrar o benefício | Pill, fundo `success-50`, texto `success-700` 14/600, ícone 16px à esquerda. Textos padrão: "Leve 2, pague 1", "Ganhe cortesia", "R$ 10 no local", "10% de cashback" |
 | `Badge` | Novidade e status curto | "Novo": pill `brand-red`, texto branco 12/700. Status: fundo claro semântico mais texto escuro do mesmo tom (`neutral`, `info`, `warning`; verde fica reservado ao `BenefitTag`) |
 | `Toast` | Retorno rápido | Fundo `grey-800`, texto branco, 4 segundos, `aria-live="polite"` |
-| `Sheet` / `Modal` | Ações focadas | Bottom sheet no mobile (raio 24 no topo), dialog centralizado no desktop. Foco preso dentro, Esc fecha |
+| `Sheet` / `Modal` | Ações focadas | Bottom sheet no mobile (raio 24 no topo), dialog centralizado no desktop. Foco preso dentro, Esc fecha. `Modal` (`components/ui/Modal.tsx`) usa o `<dialog>` nativo com `showModal()`; fundo `grey-800` a 60%, `shadow-lg`, botão fechar de 44px com `aria-label` |
 | `Skeleton` | Carregamento | Blocos `grey-100` com pulso suave |
 | `EmptyState` | Sem dados | Caixa com borda `grey-200`, raio 24, texto `grey-600` centralizado e ação sugerida (padrão do app: "Ao fazer check-in, suas visitas serão registradas aqui"). Variante `tone="error"`: ícone `red-deep`, `role="alert"` e ação de recuperação ("Tentar de novo"), usada nos estados de erro |
 | `BrandLogo` | Logotipo e símbolo do iFood | Props `variant` (`logo`, `symbol`) e `tone` (`red`, `white`, `current`), altura mínima de 28px, área de respiro embutida, `alt="iFood"`. Usa só os arquivos de `public/brand/` (Seção 1.1) |
@@ -217,12 +219,17 @@ Estados obrigatórios para todo componente interativo: default, hover, focus-vis
 | `PartnerShell` | Estrutura do painel | Sidebar branca de 240px com `BrandLogo` vermelho de 28px + "Portal do Parceiro"; conteúdo sobre `cream-50` |
 | `KpiTile` | Números-chave | Card branco, raio 16, `shadow-sm`; valor `text-kpi`, rótulo `text-body-sm grey-600`, variação com seta e cor semântica mais texto |
 | `DataTable` | Base de clientes fictícios | Cabeçalho `text-label grey-600`, linhas de 48px, zebra opcional `grey-100`, ordenação acessível |
-| `SegmentBuilder` | Montar o segmento | Filtros (distância, pedidos/mês, já visitou) com contador ao vivo: "{n} clientes neste segmento" |
-| `BenefitPicker` | Escolher o benefício | Cards de rádio com os tipos reais: Leve 2 pague 1, Cortesia (sobremesa, entrada ou bebida), Desconto no local (R$), Cashback (%) |
-| `ControlSplitBar` | Mostrar teste e comparação | Barra 80/20: "Recebem convite" (`brand-red`) e "Grupo de comparação, não recebe" (`grey-400` com hachura). Legenda em texto, nunca só cor |
+| `SegmentBuilder` | Montar o segmento | Filtros (distância, pedidos/mês, já visitou) com contador ao vivo: "{n} clientes neste segmento". Distância e pedidos em `RangeField`, turno em `ChipGroup`; "já visitou" é uma regra fixa mostrada em texto. Contador em `text-kpi` sobre `cream-50`, `aria-live="polite"`, fade `fast` ao mudar. Aviso de excluídos (R4) em `InfoCallout tone="warning"` |
+| `BenefitPicker` | Escolher o benefício | Cards de rádio com os tipos reais: Leve 2 pague 1, Cortesia (sobremesa, entrada ou bebida), Desconto no local (R$), Cashback (%). Selecionado: borda e anel `grey-800` mais círculo com check (nunca só cor). O detalhe do tipo escolhido aparece abaixo em `ChipGroup`. Campo "Custo por resgate" (R$, altura 48, raio 12) preenchido com a sugestão e, abaixo, a frase que explica de onde ela veio |
+| `ControlSplitBar` | Mostrar teste e comparação | Barra 80/20: "Recebem convite" (`brand-red`) e "Grupo de comparação, não recebe" (`grey-400` com hachura, utilitário `hatch-control` em `globals.css`). Legenda em texto, nunca só cor |
 | `InvitePreviewList` | Revisar convites da IA | Lista de amostra com o texto, o ícone de validação (passou ✓ / usou modelo padrão) e a origem ("IA" ou "Modelo") |
 | `ResultsChart` | Resultado da campanha | Barras lado a lado: taxa de visita do teste (`brand-red`) e da comparação (`grey-400`), com rótulo de valor em cada barra; "Visitas a mais por causa do convite" em destaque `text-kpi` |
-| `InfoCallout` | Explicar conceitos | Fundo `info-50`, texto `info-700`, ícone de informação |
+| `InfoCallout` | Explicar conceitos | Fundo `info-50`, texto `info-700`, ícone de informação. Variante `tone="warning"` (`warning-50` / `warning-700`, ícone de alerta) para avisos suaves, como clientes excluídos do segmento |
+| `CampaignStatusBadge` (novo) | Status da campanha | `Badge` com ícone e texto: Rascunho (`warning`), Gerando convites, Pronta pra enviar e Enviada (`info`), Encerrada (`neutral`). `SimulatedBadge`: "Resultado simulado" (`neutral`), obrigatório na campanha do seed |
+| `CampaignList` (novo) | Campanhas no painel | Lista de cards brancos com borda `grey-200`, raio 16, `shadow-sm`; status, nome `text-title-sm`, convidados · comparação · data em `text-body-sm grey-600`, `BenefitTag` e chevron. O card inteiro é o link |
+| `DailyWordCard` (novo) | Palavra do dia (R20) | Card branco; a palavra em `text-promo` (Barlow Condensed, caixa alta) sobre `cream-100`, o único elemento promocional da tela; frase explicando o uso no check-in; botão secondary "Gerar nova palavra" com `Toast` |
+| `PartnerNav` (novo) | Navegação do painel | Parte do `PartnerShell`. Sidebar (lg+): itens de 48px com ícone 20px, ativo em `grey-100` e peso 700. Abaixo de lg: abas roláveis, ativa com sublinhado `brand-red` de 2px. Sempre com `aria-current="page"` |
+| `NewCampaignForm` (novo) | Criar campanha | Três seções numeradas (Quem convidar, Benefício, Validade) em cards brancos e um resumo fixo à direita no desktop (no fim da página no mobile) com o total, o `ControlSplitBar`, o custo, o `InfoCallout` do grupo de comparação e o único botão primary "Criar campanha" |
 
 ---
 

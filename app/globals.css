@@ -79,6 +79,32 @@
   --text-kpi: 2rem;
   --text-kpi--line-height: 2.25rem;
   --text-kpi--font-weight: 700;
+  /* Destaque promocional em Barlow Condensed, caixa alta (no máximo um por tela) */
+  --text-promo: 2.25rem;
+  --text-promo--line-height: 1;
+  --text-promo--font-weight: 700;
+  --text-promo--letter-spacing: 0.01em;
+
+  /* Animações (DESIGN.md §10): o contador do segmento troca o número com fade (fast) */
+  --animate-fade-in: fade-in 120ms var(--ease-enter);
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* Hachura do grupo de comparação no ControlSplitBar (DESIGN.md §4.3) */
+@utility hatch-control {
+  background-color: var(--color-grey-200);
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-grey-400) 0 0.25rem,
+    transparent 0.25rem 0.5rem
+  );
 }
 
 :root {

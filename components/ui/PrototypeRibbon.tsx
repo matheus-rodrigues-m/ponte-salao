@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FlaskConical } from "lucide-react";
+import { Suspense } from "react";
 
 /**
  * Faixa de honestidade da demo (DESIGN.md §4.1). Obrigatória em todas as telas.
@@ -15,8 +16,19 @@ const SIDES = [
 ] as const;
 
 export function PrototypeRibbon() {
-  const pathname = usePathname();
+  // usePathname fica dentro de <Suspense>: com Cache Components, rotas dinâmicas exigem isso.
+  return (
+    <Suspense fallback={<Ribbon pathname="" />}>
+      <RibbonWithPathname />
+    </Suspense>
+  );
+}
 
+function RibbonWithPathname() {
+  return <Ribbon pathname={usePathname()} />;
+}
+
+function Ribbon({ pathname }: { pathname: string }) {
   return (
     <div
       role="region"
