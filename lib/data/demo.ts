@@ -23,7 +23,10 @@ export async function getDemoProgress(): Promise<DemoProgress | null> {
         .maybeSingle<{ id: string; status: CampaignStatus }>(),
       supabase.from("campaigns").select("id").eq("is_seed", true).limit(1).maybeSingle<{ id: string }>(),
     ]);
-    if (liveRes.error || seedRes.error) return null;
+    if (liveRes.error || seedRes.error) {
+      console.error("getDemoProgress:", liveRes.error ?? seedRes.error);
+      return null;
+    }
 
     const live = liveRes.data;
     let liveRedeemedCount = 0;
@@ -33,12 +36,16 @@ export async function getDemoProgress(): Promise<DemoProgress | null> {
         .select("id", { count: "exact", head: true })
         .eq("campaign_id", live.id)
         .eq("status", "redeemed");
-      if (error) return null;
+      if (error) {
+        console.error("getDemoProgress:", error);
+        return null;
+      }
       liveRedeemedCount = count ?? 0;
     }
 
     return { live, seedCampaignId: seedRes.data?.id ?? null, liveRedeemedCount };
-  } catch {
+  } catch (err) {
+    console.error("getDemoProgress:", err);
     return null;
   }
 }

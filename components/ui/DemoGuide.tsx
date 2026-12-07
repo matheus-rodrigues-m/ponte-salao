@@ -33,10 +33,11 @@ function DemoGuideView({ steps, variant }: { steps: DemoStep[]; variant: DemoGui
       >
         <ListChecks size={20} aria-hidden="true" className="shrink-0 text-grey-600" />
         <span className="min-w-0 flex-1">
-          <h2 className={compact ? "text-title-sm text-grey-800" : "text-title text-grey-800"}>
+          {/* span, não h2: dentro do summary (papel de botão) o leitor de tela ignora títulos */}
+          <span className={`block ${compact ? "text-title-sm" : "text-title"} text-grey-800`}>
             Como testar em 5 passos
-          </h2>
-          <span className="text-body-sm text-grey-600">
+          </span>
+          <span className="block text-body-sm text-grey-600">
             {doneCount === 0 ? "Comece pelo passo 1." : `${doneCount} de 5 feitos.`}
           </span>
         </span>
@@ -68,7 +69,7 @@ function StepItem({ step, compact }: { step: DemoStep; compact: boolean }) {
       <StepMarker step={step} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="text-body-strong text-grey-800">{step.title}</h3>
+          <p className="text-body-strong text-grey-800">{step.title}</p>
           {isDone && (
             <Badge tone="neutral" icon={Check}>
               Feito
