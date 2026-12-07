@@ -35,6 +35,11 @@ export function plural(n: number, singular: string, pluralForm: string): string 
   return `${integer.format(n)} ${n === 1 ? singular : pluralForm}`;
 }
 
+/** Resumo da geração dos convites, por grupo: "5 escritos pela IA e 2 pelo modelo padrão." */
+export function generationSummary(ai: number, fallback: number): string {
+  return `${plural(ai, "escrito", "escritos")} pela IA e ${integer.format(fallback)} pelo modelo padrão.`;
+}
+
 /** 0.17708 → "17,7%"; 0 → "0%". Recebe uma fração de 0 a 1. */
 export function formatPercent(fraction: number): string {
   return `${upToOneDecimal.format(fraction * 100)}%`;

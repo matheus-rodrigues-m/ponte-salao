@@ -1,6 +1,28 @@
+/*
+ * Configuração da IA dos convites (SPEC.md §6): tempos e modelos, num lugar só, para ajustar sem caçar no código.
+ */
+
+/** Tempo limite de cada chamada à IA. */
+export const AI_TIMEOUT_MS = 15_000;
+
 /**
- * Modelos do Gemini usados na geração dos convites, em ordem de tentativa (SPEC.md §6).
- * Para trocar a ordem, incluir ou tirar um modelo, edite só esta lista.
+ * Orçamento total de uma geração. A rota tem 120 s na Vercel (maxDuration em
+ * app/api/campaigns/[id]/generate/route.ts); a sobra é para gravar no banco e responder.
+ * Se não couber mais uma chamada inteira (AI_TIMEOUT_MS), os grupos restantes usam o modelo padrão.
+ */
+export const GENERATION_BUDGET_MS = 110_000;
+
+/** Orçamento de "Regenerar" um grupo: roda numa Server Action da página da campanha, que tem 60 s. */
+export const REGENERATE_BUDGET_MS = 50_000;
+
+/** Espera máxima pelo retry-after de um 429. Se pedir mais, esse modelo não ganha a nova tentativa. */
+export const MAX_RETRY_WAIT_MS = 10_000;
+
+/** Grupos gerados ao mesmo tempo. */
+export const MAX_PARALLEL_CALLS = 3;
+
+/**
+ * Modelos do Gemini em ordem de tentativa. Para trocar a ordem, incluir ou tirar um modelo, edite só esta lista.
  * O principal vem de GEMINI_MODEL; os demais entram na ordem abaixo quando o anterior
  * responde 429, 5xx ou passa do tempo limite.
  */

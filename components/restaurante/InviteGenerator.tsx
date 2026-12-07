@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { InfoCallout } from "@/components/ui/InfoCallout";
 import { InlineError } from "@/components/ui/InlineError";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { plural } from "@/lib/format";
+import { generationSummary, plural } from "@/lib/format";
 
 /**
  * "Gerar convites com IA" (R8, R9). Lê o progresso da rota de geração, linha a linha,
@@ -30,6 +30,7 @@ export function InviteGenerator({ campaignId, status, testCount }: InviteGenerat
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("idle");
   const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const [summary, setSummary] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function generate() {
@@ -43,6 +44,7 @@ export function InviteGenerator({ campaignId, status, testCount }: InviteGenerat
       if (event.type === "group") setProgress({ done: event.done, total: event.total });
       if (event.type === "done") {
         finished = true;
+        setSummary(generationSummary(event.ai, event.fallback));
         setPhase("done");
       }
       if (event.type === "error") {
@@ -111,10 +113,10 @@ export function InviteGenerator({ campaignId, status, testCount }: InviteGenerat
             <ProgressBar value={progress.done} max={progress.total} label="Progresso da geração dos convites" />
             <p className="mt-2 text-body-sm text-grey-600">
               {phase === "done"
-                ? "Convites prontos. Carregando a amostra…"
+                ? `Convites prontos: ${summary ?? ""} Carregando a amostra…`
                 : progress.total === 0
                   ? "Separando os grupos de perfil…"
-                  : `Escrevendo os convites: ${progress.done} de ${plural(progress.total, "grupo pronto", "grupos prontos")}`}
+                  : `Gerando convites: ${progress.done} de ${plural(progress.total, "grupo", "grupos")}`}
             </p>
           </>
         )}

@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   classifyFailure,
+  DEADLINE_REASON,
   fallbackTemplate,
   generateTemplate,
   mapWithConcurrency,
-  MAX_PARALLEL_CALLS,
   retryAfterMs,
   type CallModel,
 } from "./generateTemplate";
-import { modelChain, modelLabel, thinkingLevelOf } from "./models";
+import { MAX_PARALLEL_CALLS, MAX_RETRY_WAIT_MS, modelChain, modelLabel, thinkingLevelOf } from "./models";
 import { validateInvite, type ValidationContext } from "./validateInvite";
 
 const CTX: ValidationContext = {
@@ -120,13 +120,22 @@ describe("generateTemplate", () => {
     expect(result.source).toBe("fallback");
   });
 
-  it("retry-after acima do limite: não espera, vai ao modelo de reserva", async () => {
+  it("retry-after acima de 10 s: pula para o próximo modelo e não espera por ele", async () => {
     const sleep = vi.fn(async () => {});
-    const call = sequence(apiError(429, "60s"), apiError(503), apiError(503), GOOD);
+    const call = sequence(apiError(429, "11s"), apiError(503), apiError(503), GOOD);
     const result = await run(call, { sleep });
     expect(sleep).not.toHaveBeenCalled();
-    expect(call.calls).toHaveLength(3);
+    expect(call.calls.map((c) => c.model)).toEqual(["modelo-a", "modelo-b", "modelo-c"]);
     expect(result.source).toBe("fallback");
+  });
+
+  it("a nova tentativa vai ao primeiro 429 com espera de até 10 s", async () => {
+    const sleep = vi.fn(async () => {});
+    const call = sequence(apiError(429, "30s"), apiError(429, "10s"), apiError(503), GOOD);
+    const result = await run(call, { sleep });
+    expect(sleep).toHaveBeenCalledWith(MAX_RETRY_WAIT_MS);
+    expect(call.calls.map((c) => c.model)).toEqual(["modelo-a", "modelo-b", "modelo-c", "modelo-b"]);
+    expect(result.validation.model).toBe("modelo-b");
   });
 
   it("outro erro (ex.: 400) encerra a IA no grupo, sem tentar os outros modelos", async () => {
@@ -150,7 +159,33 @@ describe("generateTemplate", () => {
     });
     expect(call.calls).toHaveLength(1);
     expect(outOfTime.source).toBe("fallback");
-    expect(outOfTime.validation.reason).toBe("Tempo da geração esgotado");
+    expect(outOfTime.validation.reason).toBe(DEADLINE_REASON);
+  });
+
+  it("prazo já esgotado: nenhuma chamada à IA, direto ao modelo padrão", async () => {
+    const call = sequence(GOOD);
+    const result = await run(call, { now: () => 100_000, deadline: 110_000 });
+    expect(call.calls).toHaveLength(0);
+    expect(result.source).toBe("fallback");
+    expect(result.validation.reason).toBe(DEADLINE_REASON);
+  });
+
+  it("não espera um retry-after que passe do prazo", async () => {
+    let clock = 0;
+    const sleep = vi.fn(async () => {});
+    const call = sequence(apiError(429, "8s"), apiError(503), apiError(503), GOOD);
+    const result = await run(call, {
+      now: () => clock,
+      deadline: 50_000,
+      sleep,
+      callModel: async (model, feedback) => {
+        clock += 10_000;
+        return call(model, feedback);
+      },
+    });
+    // Depois de 3 chamadas o relógio está em 30 s: 30 + 8 de espera + 15 de chamada passa de 50.
+    expect(sleep).not.toHaveBeenCalled();
+    expect(result.validation.reason).toBe(DEADLINE_REASON);
   });
 
   it("vai direto ao modelo de reserva sem IA disponível", async () => {

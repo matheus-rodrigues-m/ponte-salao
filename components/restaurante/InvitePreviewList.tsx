@@ -4,9 +4,10 @@ import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { DEADLINE_REASON } from "@/lib/ai/generateTemplate";
 import { modelLabel } from "@/lib/ai/models";
 import { getInvitePreview, type InvitePreview, type InvitePreviewItem } from "@/lib/data/invites";
-import { plural } from "@/lib/format";
+import { generationSummary, plural } from "@/lib/format";
 
 /**
  * Amostra dos convites (DESIGN.md §4.3, R10): um exemplo por grupo de perfil, até 6,
@@ -18,7 +19,7 @@ const SHIFT_LABEL = { almoco: "almoço", jantar: "jantar" } as const;
 /** Texto da tela para cada motivo gravado por generateTemplate em validation.reason. */
 const FALLBACK_REASON_TEXT: Record<string, string> = {
   "IA indisponível": "IA indisponível: usamos o modelo padrão",
-  "Tempo da geração esgotado": "A IA demorou demais: usamos o modelo padrão",
+  [DEADLINE_REASON]: "O prazo da geração acabou: usamos o modelo padrão",
 };
 
 type InvitePreviewListProps = {
@@ -57,17 +58,13 @@ export async function InvitePreviewList({ campaignId, benefitLabel, editable }: 
     );
   }
 
-  const aiCount = preview.items.filter((i) => i.source === "ai").length;
-
   return (
     <div>
       <p className="text-body-sm text-grey-600">
         {preview.totalGroups > preview.items.length
           ? `Mostrando ${preview.items.length} de ${preview.totalGroups} grupos, os maiores primeiro. `
           : `${plural(preview.totalGroups, "grupo", "grupos")} de perfil. `}
-        {aiCount === preview.items.length
-          ? "Todos os exemplos foram escritos pela IA."
-          : `${aiCount} escritos pela IA e ${preview.items.length - aiCount} pelo modelo padrão.`}
+        {generationSummary(preview.aiGroups, preview.totalGroups - preview.aiGroups)}
       </p>
       <ul className="mt-4 grid gap-4 md:grid-cols-2">
         {preview.items.map((item) => (

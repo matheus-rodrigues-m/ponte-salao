@@ -172,6 +172,8 @@ export type InvitePreviewItem = {
 export type InvitePreview = {
   items: InvitePreviewItem[];
   totalGroups: number;
+  /** Grupos (de todos, não só da amostra) com texto escrito pela IA; os demais usam o modelo padrão. */
+  aiGroups: number;
   totalInvites: number;
 };
 
@@ -240,6 +242,7 @@ export async function getInvitePreview(campaignId: string, benefitLabel: string)
   return {
     items: all.slice(0, PREVIEW_LIMIT),
     totalGroups: all.length,
+    aiGroups: all.filter((item) => item.source === "ai").length,
     totalInvites: invitesResult.data!.length,
   };
 }

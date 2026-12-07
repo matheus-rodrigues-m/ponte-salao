@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDayMonth, formatKm, formatPercent, formatPoints, formatReais, plural } from "./format";
+import { formatDayMonth, formatKm, formatPercent, formatPoints, formatReais, generationSummary, plural } from "./format";
 
 describe("format", () => {
   it("formata reais como no Brasil", () => {
@@ -32,5 +32,12 @@ describe("format", () => {
     expect(formatPoints(9.375)).toBe("+9,4 p.p.");
     expect(formatPoints(-2)).toBe("−2 p.p.");
     expect(formatPoints(0.01)).toBe("0 p.p.");
+  });
+});
+
+describe("generationSummary", () => {
+  it("resume a geração com a concordância certa", () => {
+    expect(generationSummary(5, 2)).toBe("5 escritos pela IA e 2 pelo modelo padrão.");
+    expect(generationSummary(1, 0)).toBe("1 escrito pela IA e 0 pelo modelo padrão.");
   });
 });

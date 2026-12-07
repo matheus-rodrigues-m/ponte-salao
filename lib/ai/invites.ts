@@ -11,14 +11,21 @@ import {
 import type { TemplateSource } from "@/lib/db/types";
 import { groupTestCustomers, longestNickname, type ProfileGroup } from "@/lib/rules/profileGroups";
 import {
-  AI_TIMEOUT_MS,
+  DEADLINE_REASON,
   generateTemplate,
   mapWithConcurrency,
-  MAX_PARALLEL_CALLS,
+  type Attempt,
   type CallModel,
   type GeneratedTemplate,
 } from "./generateTemplate";
-import { modelChain, thinkingLevelOf } from "./models";
+import {
+  AI_TIMEOUT_MS,
+  GENERATION_BUDGET_MS,
+  MAX_PARALLEL_CALLS,
+  modelChain,
+  REGENERATE_BUDGET_MS,
+  thinkingLevelOf,
+} from "./models";
 import { InviteOutputSchema } from "./validateInvite";
 
 /*
@@ -34,14 +41,6 @@ export const PROMPT_VERSION = "v2";
  * de tentativa ficam em lib/ai/models.ts.
  */
 export const DEFAULT_GEMINI_MODEL = "gemini-3.6-flash";
-
-/**
- * Prazo de uma geração inteira: a rota tem 120 s na Vercel (maxDuration), e sobra margem para gravar.
- * Grupos que não cabem mais no prazo usam o modelo de reserva.
- */
-export const GENERATION_BUDGET_MS = 100_000;
-/** Regenerar um grupo roda numa Server Action da página da campanha, que tem 60 s. */
-export const REGENERATE_BUDGET_MS = 50_000;
 
 export const SYSTEM_INSTRUCTION = `Você escreve convites curtos do app iFood, na seção Comer Fora.
 Um restaurante convida clientes de delivery que moram perto para a primeira visita ao salão.
@@ -150,9 +149,19 @@ async function generateGroup(
     deadline,
   });
 
-  const attempts = ai
-    ? generated.attempts
+  const attempts: Attempt[] = ai
+    ? [...generated.attempts]
     : [{ model: geminiModel(), ok: false, output: null, error: "GEMINI_API_KEY ausente: usado o modelo de reserva", latencyMs: 0 }];
+  if (generated.validation.reason === DEADLINE_REASON) {
+    // Registra o corte por prazo, inclusive nos grupos em que a IA nem chegou a ser chamada.
+    attempts.push({
+      model: attempts.at(-1)?.model ?? geminiModel(),
+      ok: false,
+      output: null,
+      error: `${DEADLINE_REASON}: usado o modelo padrão`,
+      latencyMs: 0,
+    });
+  }
   await insertAiLogs(
     attempts.map((attempt) => ({
       campaignId: campaign.id,

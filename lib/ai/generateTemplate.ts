@@ -1,4 +1,5 @@
 import type { TemplateSource, TemplateValidation } from "@/lib/db/types";
+import { AI_TIMEOUT_MS, MAX_RETRY_WAIT_MS } from "./models";
 import { validateInvite, type ValidationContext } from "./validateInvite";
 
 /*
@@ -6,14 +7,14 @@ import { validateInvite, type ValidationContext } from "./validateInvite";
  * 1. Chama os modelos em ordem (lib/ai/models.ts). 429, 5xx ou tempo esgotado passam ao próximo modelo.
  * 2. Valida o texto em código (V1–V6).
  * 3. Uma única nova tentativa por grupo: se o texto reprovou, no mesmo modelo, com o motivo;
- *    se todos os modelos falharam e algum deu 429, nesse modelo, depois de esperar o retry-after.
+ *    se todos os modelos falharam e algum deu 429 com retry-after de até MAX_RETRY_WAIT_MS, nesse modelo,
+ *    depois da espera.
+ * Nenhuma chamada começa se não couber inteira antes do prazo total (`deadline`).
  * 4. Se nada der certo, usa o modelo de reserva. Quem chama a IA e grava os logs é injetado.
  */
 
-export const AI_TIMEOUT_MS = 15_000;
-export const MAX_PARALLEL_CALLS = 3;
-/** Espera máxima pelo retry-after de um 429. Acima disso, o grupo vai para o modelo de reserva. */
-export const MAX_RETRY_WAIT_MS = 20_000;
+/** Motivo gravado quando o orçamento total da geração acaba antes de o grupo ter texto da IA. */
+export const DEADLINE_REASON = "Prazo total esgotado";
 
 export const FALLBACK_TITLE = "Que tal conhecer o salão?";
 
@@ -194,13 +195,15 @@ export async function generateTemplate({
         walkedAll = false;
         break;
       }
-      if (result.failure.status === 429 && !rateLimited) {
-        rateLimited = { model, waitMs: result.failure.retryAfterMs ?? 0 };
+      // 429 com espera longa demais: esse modelo fica fora da nova tentativa, e a lista segue.
+      const waitMs = result.failure.retryAfterMs ?? 0;
+      if (result.failure.status === 429 && !rateLimited && waitMs <= MAX_RETRY_WAIT_MS) {
+        rateLimited = { model, waitMs };
       }
     }
 
-    // Todos os modelos falharam (429, 5xx ou tempo): a única nova tentativa vai ao modelo que pediu espera.
-    if (walkedAll && rateLimited && rateLimited.waitMs <= MAX_RETRY_WAIT_MS) {
+    // Todos os modelos falharam (429, 5xx ou tempo): a única nova tentativa vai ao primeiro que pediu espera curta.
+    if (walkedAll && rateLimited) {
       if (fits(rateLimited.waitMs)) {
         await sleep(rateLimited.waitMs);
         const retry = await call(rateLimited.model, null);
@@ -225,7 +228,7 @@ export async function generateTemplate({
       reason: !callModel
         ? "IA indisponível"
         : outOfTime
-          ? "Tempo da geração esgotado"
+          ? DEADLINE_REASON
           : "A IA falhou ou foi reprovada nas checagens",
     },
     attempts,
