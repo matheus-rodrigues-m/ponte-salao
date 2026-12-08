@@ -54,28 +54,12 @@ E, quando dá um benefício, não sabe responder à pergunta que importa:
 
 Uma ponte do delivery para o salão, com a medição embutida desde o primeiro clique.
 
-```mermaid
-flowchart TB
-    subgraph R1[" "]
-        direction LR
-        A["<b>1. Segmento</b><br/>moram perto, pedem sempre<br/>e nunca foram ao salão"] --> B["<b>2. Sorteio 80/20</b><br/>20% viram o grupo<br/>de comparação"] --> C["<b>3. IA escreve</b><br/>um convite por<br/>grupo de perfil"]
-    end
-    subgraph R2[" "]
-        direction LR
-        D["<b>4. Dono revisa</b><br/>a amostra e<br/>aprova o envio"] --> E["<b>5. Cliente</b><br/>salva o benefício<br/>e faz check-in"] --> F["<b>6. Resultado</b><br/>visitas a mais<br/>por causa do convite"]
-    end
-    %% Ligar os grupos (e não C → D) mantém cada linha na horizontal.
-    R1 --> R2
-
-    classDef step fill:none,stroke:#9E9E9E,stroke-width:1.5px
-    classDef ai fill:none,stroke:#EA1D2C,stroke-width:2.5px
-    classDef result fill:none,stroke:#1F7A3A,stroke-width:2.5px
-    classDef row fill:none,stroke:none
-    class A,B,D,E step
-    class C ai
-    class F result
-    class R1,R2 row
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/fluxo-solucao-escuro.svg">
+    <img src="docs/fluxo-solucao-claro.svg" width="100%" alt="Fluxo em 6 passos: 1. Segmento (moram perto, pedem sempre e nunca foram ao salão) → 2. Sorteio 80/20 (20% viram o grupo de comparação) → 3. IA escreve um convite por grupo de perfil → 4. Dono revisa a amostra e aprova o envio → 5. Cliente salva o benefício e faz check-in → 6. Resultado: visitas a mais por causa do convite">
+  </picture>
+</p>
 
 <sub>Em vermelho, o único passo feito pela IA. Em verde, o que o dono leva para casa.</sub>
 
